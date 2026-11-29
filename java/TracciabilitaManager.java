@@ -1334,10 +1334,14 @@ public class TracciabilitaManager extends JFrame {
         btnCerca.addActionListener(e -> cerca.run());
         txtCerca.addActionListener(e -> cerca.run());
 
+        JButton btnPercorso = new JButton("Percorso del batch...");
+        btnPercorso.setToolTipText("Apre la scheda completa del batch selezionato (o scritto nel campo di ricerca)");
+
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
         top.add(new JLabel("Batch / lotto interno / lotto fornitore / bolla / Code MP:"));
         top.add(txtCerca);
         top.add(btnCerca);
+        top.add(btnPercorso);
         top.add(lblRicerca);
 
         JTable tLotti = new JTable(ricercaLottiModel);
@@ -1347,6 +1351,24 @@ public class TracciabilitaManager extends JFrame {
 
         JTable t = new JTable(ricercaModel);
         styleTable(t);
+        btnPercorso.addActionListener(e -> {
+            // Il batch e' quello della riga selezionata nei prelievi; altrimenti il testo del campo.
+            String batch = "";
+            int r = t.getSelectedRow();
+            if (r >= 0) batch = String.valueOf(ricercaModel.getValueAt(t.convertRowIndexToModel(r), 1));
+            if (batch.trim().isEmpty()) batch = txtCerca.getText().trim().toUpperCase(Locale.ROOT);
+            if (batch.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Seleziona un prelievo nella tabella (o scrivi il numero di batch "
+                        + "nel campo di ricerca) e riprova.", "Percorso del batch", JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            apriPercorsoBatch(batch, btnPercorso);
+        });
+        t.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2) btnPercorso.doClick();   // doppio clic = apri il percorso
+            }
+        });
         JScrollPane spPrelievi = new JScrollPane(t);
         spPrelievi.setBorder(BorderFactory.createTitledBorder("Utilizzo nei batch (prelievi)"));
 
@@ -2280,6 +2302,124 @@ public class TracciabilitaManager extends JFrame {
                         l.um, l.stato, l.validatoDa});
             }
         }
+    }
+
+    /** Carica il batch (in background se c'e' il database) e apre la finestra "Percorso del batch". */
+    private void apriPercorsoBatch(String batch, JButton bottone) {
+        if (!dbAttivo) {
+            mostraPercorso(percorsoMemoria(batch));
+            return;
+        }
+        bottone.setEnabled(false);
+        inBackground(() -> percorsoDb(batch), d -> {
+            bottone.setEnabled(true);
+            mostraPercorso(d);
+        }, ex -> {
+            bottone.setEnabled(true);
+            erroreDb(ex);
+        });
+    }
+
+    private void mostraPercorso(PercorsoBatchDialog.Dati d) {
+        if (d.dosi.isEmpty() && d.distinta.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nessun dato trovato per il batch " + d.batch + ".",
+                    "Percorso del batch", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        new PercorsoBatchDialog(this, d).setVisible(true);
+    }
+
+    private PercorsoBatchDialog.Dati percorsoDb(String batch) throws Exception {
+        PercorsoBatchDialog.Dati d = new PercorsoBatchDialog.Dati();
+        d.batch = batch;
+        try (Connection conn = openConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT CodiceDistinta, Revisione, NumMescole, Stato, "
+                            + "CONVERT(VARCHAR(19), DataCreazione, 120) AS Creato, "
+                            + "CONVERT(VARCHAR(19), DataChiusura, 120) AS Chiuso FROM dbo.Batch WHERE BatchId = ?")) {
+                ps.setString(1, batch);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        d.distinta = nz(rs.getString("CodiceDistinta"));
+                        d.revisione = nz(rs.getString("Revisione"));
+                        d.numMescole = rs.getInt("NumMescole");
+                        d.stato = nz(rs.getString("Stato"));
+                        d.creato = nz(rs.getString("Creato"));
+                        d.chiuso = nz(rs.getString("Chiuso"));
+                    }
+                }
+            }
+            String sql = "SELECT p.IdPrelievo, CONVERT(VARCHAR(19), p.DataOra, 120) AS DataOra, p.Zona, p.CodiceMP, "
+                    + "p.LottoInterno, p.QtaPrevista, p.PesoMin, p.PesoMax, p.QtaPesata, p.UM, p.Esito, p.PesoManuale, "
+                    + "p.Operatore, l.Descrizione, l.Fornitore, l.BollaIngresso, l.LottoFornitore, "
+                    + "CONVERT(VARCHAR(10), l.Scadenza, 120) AS Scadenza, l.Stato AS StatoLotto, l.ValidatoDa "
+                    + "FROM dbo.BatchPrelievo p LEFT JOIN dbo.MpLotto l ON l.LottoInterno = p.LottoInterno "
+                    + "WHERE p.BatchId = ? ORDER BY p.DataOra, p.Id";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, batch);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        PercorsoBatchDialog.Dose x = new PercorsoBatchDialog.Dose();
+                        x.id = nz(rs.getString("IdPrelievo"));
+                        x.dataOra = nz(rs.getString("DataOra"));
+                        x.zona = nz(rs.getString("Zona"));
+                        x.codiceMp = nz(rs.getString("CodiceMP"));
+                        x.lottoInterno = nz(rs.getString("LottoInterno"));
+                        x.prevista = rs.getDouble("QtaPrevista");
+                        x.min = rs.getDouble("PesoMin");
+                        x.max = rs.getDouble("PesoMax");
+                        x.pesata = rs.getDouble("QtaPesata");
+                        x.um = nz(rs.getString("UM"));
+                        x.esito = nz(rs.getString("Esito"));
+                        x.manuale = rs.getBoolean("PesoManuale");
+                        x.operatore = nz(rs.getString("Operatore"));
+                        x.descrizione = nz(rs.getString("Descrizione"));
+                        x.fornitore = nz(rs.getString("Fornitore"));
+                        x.bolla = nz(rs.getString("BollaIngresso"));
+                        x.lottoFornitore = nz(rs.getString("LottoFornitore"));
+                        x.scadenza = nz(rs.getString("Scadenza"));
+                        x.statoLotto = nz(rs.getString("StatoLotto"));
+                        x.validatoDa = nz(rs.getString("ValidatoDa"));
+                        d.dosi.add(x);
+                    }
+                }
+            }
+        }
+        return d;
+    }
+
+    private PercorsoBatchDialog.Dati percorsoMemoria(String batch) {
+        PercorsoBatchDialog.Dati d = new PercorsoBatchDialog.Dati();
+        d.batch = batch;
+        for (Prelievo p : prelievi) {
+            if (!p.batch.equals(batch)) continue;
+            Lotto l = lotti.get(p.lottoInterno);
+            PercorsoBatchDialog.Dose x = new PercorsoBatchDialog.Dose();
+            x.id = p.id;
+            x.dataOra = p.dataOra;
+            x.zona = p.zona;
+            x.codiceMp = p.codiceMp;
+            x.lottoInterno = p.lottoInterno;
+            x.prevista = p.qtaPrevista;
+            x.min = p.min;
+            x.max = p.max;
+            x.pesata = p.qtaPesata;
+            x.um = p.um;
+            x.esito = p.esito;
+            x.manuale = p.manuale;
+            x.operatore = p.operatore;
+            if (l != null) {
+                x.descrizione = l.descrizione;
+                x.fornitore = l.fornitore;
+                x.bolla = l.bolla;
+                x.lottoFornitore = l.lottoFornitore;
+                x.scadenza = l.scadenza;
+                x.statoLotto = l.stato;
+                x.validatoDa = l.validatoDa;
+            }
+            d.dosi.add(x);
+        }
+        return d;
     }
 
     /** Prelievi in memoria che corrispondono alla ricerca (modalita' manuale). */
