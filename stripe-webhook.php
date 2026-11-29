@@ -70,7 +70,9 @@ try {
         $qty = max(1, min(20, max(1, $qty) * $perUnit));   // acquisti x biglietti per acquisto
 
         $lock = db()->query("SELECT GET_LOCK(" . db()->quote('lf_' . substr(md5($sessionId), 0, 20)) . ", 20)")->fetchColumn();
-        tk_create_for_session($sessionId, (string)($obj['payment_intent'] ?? ''), $name, $email, $qty);
+        $ref = tk_clean_ref($obj['client_reference_id'] ?? '');
+        $perTicket = ((int)($obj['amount_total'] ?? 0)) > 0 ? intdiv((int)$obj['amount_total'], $qty) : null;
+        tk_create_for_session($sessionId, (string)($obj['payment_intent'] ?? ''), $name, $email, $qty, [], $ref, $perTicket);
         tk_send_for_session($sessionId, true);
         log_line("session $sessionId: $qty biglietti");
         out(200, 'ok');

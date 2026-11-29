@@ -15,15 +15,37 @@ function tk_clean_name($v, $fallback = 'Участник') {
 }
 
 // Crea (una sola volta) $qty biglietti per un pagamento. Restituisce gli ID dei biglietti del pagamento.
-function tk_create_for_session($sessionId, $paymentIntent, $name, $email, $qty, array $names = []) {
+// Vero se la tabella ha le colonne referrer/amount_cents (migrazione-referral.sql gia' eseguita)
+function tk_has_referral_cols() {
+    static $has = null;
+    if ($has === null) {
+        try { $has = db()->query("SHOW COLUMNS FROM tickets LIKE 'referrer'")->fetch() !== false; } catch (Throwable $e) { $has = false; }
+    }
+    return $has;
+}
+
+// Nome del promotore: solo lettere, numeri, trattino e underscore (minuscolo), max 64
+function tk_clean_ref($v) {
+    $v = strtolower(trim((string)$v));
+    return preg_match('/^[a-z0-9_-]{1,64}$/', $v) ? $v : null;
+}
+
+function tk_create_for_session($sessionId, $paymentIntent, $name, $email, $qty, array $names = [], $referrer = null, $amountPerTicket = null) {
     $pdo = db();
+    $withRef = tk_has_referral_cols();
     $prefix = cfg()['event']['prefix'] ?? 'ZC26';
     $ids = [];
     for ($seq = 1; $seq <= $qty; $seq++) {
         $pdo->beginTransaction();
         try {
-            $st = $pdo->prepare('INSERT IGNORE INTO tickets (stripe_session_id, payment_intent, seq, holder_name, email, created_at) VALUES (?,?,?,?,?,?)');
-            $st->execute([$sessionId, $paymentIntent, $seq, (($names[$seq - 1] ?? '') !== '' ? $names[$seq - 1] : $name), $email, now()]);
+            $holder = (($names[$seq - 1] ?? '') !== '' ? $names[$seq - 1] : $name);
+            if ($withRef) {
+                $st = $pdo->prepare('INSERT IGNORE INTO tickets (stripe_session_id, payment_intent, seq, holder_name, email, created_at, referrer, amount_cents) VALUES (?,?,?,?,?,?,?,?)');
+                $st->execute([$sessionId, $paymentIntent, $seq, $holder, $email, now(), $referrer, $amountPerTicket]);
+            } else {
+                $st = $pdo->prepare('INSERT IGNORE INTO tickets (stripe_session_id, payment_intent, seq, holder_name, email, created_at) VALUES (?,?,?,?,?,?)');
+                $st->execute([$sessionId, $paymentIntent, $seq, $holder, $email, now()]);
+            }
             if ($st->rowCount() === 1) {
                 $id = (int)$pdo->lastInsertId();
                 $code = sprintf('%s-P%04d-%s', $prefix, $id, strtoupper(bin2hex(random_bytes(3))));

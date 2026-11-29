@@ -46,6 +46,7 @@
       <button type="button" id="btn-back" class="ghost" data-i18n="back">← Scanner</button>
       <select id="lang3" aria-label="Language"><option value="it">IT</option><option value="en">EN</option><option value="ru">RU</option></select>
       <a id="btn-export" class="ghost" href="api.php?action=export" data-i18n="export">Scarica elenco CSV</a>
+      <a id="btn-ref" class="ghost" href="api.php?action=referrals" data-i18n="refcsv">Riepilogo referral</a>
     </header>
     <input type="search" id="q" data-i18n-ph="searchph" placeholder="Nome, email o codice (min. 2 lettere)" autocomplete="off">
     <ul id="items"></ul>
@@ -61,6 +62,8 @@
       <input type="email" id="i-email" data-i18n-ph="iEmail" placeholder="Email" required>
       <input type="number" id="i-qty" min="1" max="10" value="1" required aria-label="qty">
       <textarea id="i-names" rows="3" data-i18n-ph="iNames" placeholder="Nomi sui biglietti (uno per riga, facoltativo)"></textarea>
+      <input type="text" id="i-ref" data-i18n-ph="iRef" placeholder="Promotore / referral (facoltativo, es. svetlana)" maxlength="64" autocapitalize="none">
+      <input type="text" id="i-amount" inputmode="decimal" data-i18n-ph="iAmount" placeholder="Importo totale pagato in euro (facoltativo)">
       <label class="chk"><input type="checkbox" id="i-send" checked> <span data-i18n="iSend">Invia subito l'email</span></label>
       <button type="submit" data-i18n="iGo">Crea biglietti</button>
       <p id="issue-msg" class="msg"></p>

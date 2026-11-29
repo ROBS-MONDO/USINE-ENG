@@ -97,10 +97,13 @@ try {
         $name = trim((string)($_POST['name'] ?? ''));
         $email = trim((string)($_POST['email'] ?? ''));
         $qty = (int)($_POST['qty'] ?? 1);
+        $ref = tk_clean_ref($_POST['referrer'] ?? '');
+        $amt = trim((string)($_POST['amount'] ?? ''));
+        $perTicket = ($amt !== '' && is_numeric(str_replace(',', '.', $amt))) ? (int)round(((float)str_replace(',', '.', $amt)) * 100 / max(1, $qty)) : null;
         $names = array_slice(array_map(function ($x) { return mb_substr(trim($x), 0, 120, 'UTF-8'); }, preg_split('/\r?\n/', (string)($_POST['names'] ?? ''))), 0, 10);
         if ($name === '' || mb_strlen($name, 'UTF-8') > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL) || $qty < 1 || $qty > 10) { reply(['error' => 'bad_input'], 400); }
         $sid = 'manual_' . bin2hex(random_bytes(6));
-        $ids = tk_create_for_session($sid, null, $name, $email, $qty, $names);
+        $ids = tk_create_for_session($sid, null, $name, $email, $qty, $names, $ref, $perTicket);
         $sent = false;
         if (($_POST['send'] ?? '1') === '1') {
             try { tk_send_for_session($sid, true); $sent = true; } catch (Throwable $e) { log_line('issue send: ' . $e->getMessage()); }
@@ -127,9 +130,25 @@ try {
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename="biglietti-' . date('Ymd-His') . '.csv"');
         echo "\xEF\xBB\xBF";
-        echo "codice,nome,email,stato,creato,email_inviata,ingresso\n";
-        foreach ($pdo->query('SELECT code, holder_name, email, status, created_at, emailed_at, checked_in_at FROM tickets ORDER BY id') as $r) {
-            echo implode(',', array_map('csv_cell', [$r['code'], $r['holder_name'], $r['email'], $r['status'], $r['created_at'], $r['emailed_at'], $r['checked_in_at']])) . "\n";
+        $ref = tk_has_referral_cols();
+        echo "codice,nome,email,stato,creato,email_inviata,ingresso" . ($ref ? ",referral,importo_eur" : "") . "\n";
+        foreach ($pdo->query('SELECT * FROM tickets ORDER BY id') as $r) {
+            $cells = [$r['code'], $r['holder_name'], $r['email'], $r['status'], $r['created_at'], $r['emailed_at'], $r['checked_in_at']];
+            if ($ref) { $cells[] = $r['referrer']; $cells[] = $r['amount_cents'] !== null ? number_format($r['amount_cents'] / 100, 2, '.', '') : ''; }
+            echo implode(',', array_map('csv_cell', $cells)) . "\n";
+        }
+        exit;
+    }
+
+    // Riepilogo per promotore (solo biglietti validi, cioe' non rimborsati): quantita' e incasso
+    if ($action === 'referrals') {
+        if (!tk_has_referral_cols()) { reply(['error' => 'server_error'], 500); }
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="referral-' . date('Ymd-His') . '.csv"');
+        echo "\xEF\xBB\xBF";
+        echo "referral,biglietti,incasso_eur\n";
+        foreach ($pdo->query("SELECT referrer, COUNT(*) AS n, COALESCE(SUM(amount_cents),0) AS tot FROM tickets WHERE status='valid' AND referrer IS NOT NULL GROUP BY referrer ORDER BY tot DESC") as $r) {
+            echo implode(',', array_map('csv_cell', [$r['referrer'], $r['n'], number_format($r['tot'] / 100, 2, '.', '')])) . "\n";
         }
         exit;
     }

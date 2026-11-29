@@ -59,3 +59,11 @@ Per questa funzione servono solo database, SMTP e password staff in `ticket/conf
 ## Invio automatico dopo l'acquisto
 
 Dopo ogni pagamento Stripe chiama `stripe-webhook.php`, che crea i biglietti e invia l'email. Per attivarlo: compila `config.php` (webhook_secret e i tre `plink_…`), poi in Stripe > Sviluppatori > Webhook aggiungi l'endpoint `https://luxembourgfestival.com/stripe-webhook.php` con gli eventi `checkout.session.completed` e `charge.refunded`.
+
+## Referral (percentuale ai promotori, es. Svetlana)
+
+1. **Una sola volta** in phpMyAdmin, scheda SQL: esegui il contenuto di `ticket/migrazione-referral.sql` (aggiunge le colonne `referrer` e `amount_cents`). Prima di eseguirlo il sistema funziona comunque, senza referral.
+2. Link da dare al promotore: il link di pagamento Stripe + `?client_reference_id=nome`, per esempio `https://buy.stripe.com/cNiaEZ9iu3Lkb4M1KK7Re06?client_reference_id=svetlana` (solo lettere, numeri, - e _).
+3. Il webhook salva per ogni biglietto il nome del promotore e l'importo pagato. I rimborsi annullano i biglietti e non vengono contati.
+4. In `/scan/` → Cerca: **Riepilogo referral** scarica un CSV con, per ogni promotore, biglietti validi e incasso in euro; **Scarica elenco CSV** ha in più le colonne referral e importo. La percentuale la calcoli sull'incasso (es. 10 % di 120,00 €).
+5. Vendite fatte a mano da **Emetti**: compila promotore e importo totale pagato, per includerle nel riepilogo.
