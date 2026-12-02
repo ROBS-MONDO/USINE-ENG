@@ -367,6 +367,7 @@
   .geo-list li.next::before { background: #d2a864; box-shadow: 0 0 0 5px rgba(210, 168, 100, .25); }
   .geo-map { position: relative; border-radius: 6px; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); background: #1f0a15; aspect-ratio: 4 / 3; }
   .geo-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .geo-addr { display: block; margin-top: 6px; font-size: .75em; font-weight: 400; color: #efe3e6; letter-spacing: .02em; }
   .geo-link { display: inline-block; margin-top: 14px; color: #d2a864; font-size: .85rem; letter-spacing: .04em; }
   @media (max-width: 900px) { .geo { padding: 48px 20px; } .geo-inner { grid-template-columns: 1fr; gap: 32px; } .geo h2 { margin-bottom: 24px; } .geo-map { aspect-ratio: 1 / 1; } }
 
@@ -904,14 +905,14 @@
         <li>Marbella</li>
         <li>Benidorm</li>
         <li>Valence</li>
-        <li class="next">Et maintenant le Luxembourg</li>
+        <li class="next">Et maintenant le Luxembourg<small class="geo-addr">29, Rue de Strasbourg, Luxembourg</small></li>
       </ul>
     </div>
     <div>
       <div class="geo-map">
-        <iframe title="Carte" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin" src="https://www.openstreetmap.org/export/embed.html?bbox=-6.5%2C35.8%2C9.5%2C51.2&amp;layer=mapnik&amp;marker=49.6117%2C6.1319"></iframe>
+        <iframe title="Carte" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups" src="https://www.google.com/maps?q=29+Rue+de+Strasbourg,+Luxembourg&amp;z=16&amp;output=embed"></iframe>
       </div>
-      <a class="geo-link" href="https://www.openstreetmap.org/?mlat=49.6117&amp;mlon=6.1319#map=6/44.5/1.5" target="_blank" rel="noopener">Ouvrir la carte</a>
+      <a class="geo-link" href="https://www.google.com/maps/search/?api=1&amp;query=29+Rue+de+Strasbourg%2C+Luxembourg" target="_blank" rel="noopener">Ouvrir la carte</a>
     </div>
   </div>
 </section>
