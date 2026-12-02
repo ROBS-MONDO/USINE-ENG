@@ -71,3 +71,7 @@ Dopo ogni pagamento Stripe chiama `stripe-webhook.php`, che crea i biglietti e i
 ## Eliminare biglietti
 
 In `/scan/` → Cerca: spunta uno o più biglietti nella prima colonna e premi **Elimina selezionati**. Compare sempre una finestra di conferma con l'elenco; l'eliminazione è definitiva (per biglietti già entrati la finestra lo segnala). Per un rimborso Stripe non serve eliminare: il biglietto si annulla da solo.
+
+## Avviso nuove vendite in /scan/
+
+Finché la pagina `/scan/` è aperta (anche in un'altra scheda), ogni 45 secondi controlla se ci sono nuovi biglietti venduti in automatico da Stripe. Se ci sono compare in alto una barra verde con i nomi e suona un beep; **OK** la chiude. Non avvisa per i biglietti emessi a mano. Il primo accesso da un nuovo dispositivo non mostra avvisi per il passato.

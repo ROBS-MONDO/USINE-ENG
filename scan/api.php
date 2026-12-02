@@ -89,6 +89,15 @@ try {
         reply(['ok' => true, 'deleted' => $st->rowCount()]);
     }
 
+    // Nuovi biglietti venduti (automatici, non quelli emessi a mano) dopo un certo id: per l'avviso nella pagina
+    if ($action === 'recent') {
+        $since = max(0, (int)($_GET['since'] ?? 0));
+        $max = (int)$pdo->query('SELECT COALESCE(MAX(id),0) FROM tickets')->fetchColumn();
+        $st = $pdo->prepare("SELECT id, holder_name, email, created_at FROM tickets WHERE id > ? AND code IS NOT NULL AND status='valid' AND stripe_session_id NOT LIKE 'manual\\_%' ORDER BY id LIMIT 50");
+        $st->execute([$since]);
+        reply(['max' => $max, 'items' => $st->fetchAll()]);
+    }
+
     // Elenco completo dei biglietti (per la tabella nella pagina Cerca)
     if ($action === 'list') {
         $ref = tk_has_referral_cols();

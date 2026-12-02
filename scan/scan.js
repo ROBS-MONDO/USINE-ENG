@@ -6,19 +6,19 @@
 
   // ---- lingue: italiano, inglese, russo ----
   var STR = {
-    it: { del: "Elimina selezionati", confirmDel: "Eliminare definitivamente {0} biglietto/i?\n\n{1}\n\nOperazione non annullabile.", delEntered: "Attenzione: almeno un biglietto risulta gia entrato.", deleted: "Eliminati: {0}", select: "Seleziona", cCode: "Codice", cName: "Nome", cEmail: "Email", cStatus: "Stato", cCreated: "Creato", cSent: "Email inviata", cEntry: "Ingresso", cRef: "Referral", cAmount: "Importo €", cActions: "Azioni", iRef: "Promotore / referral (facoltativo, es. svetlana)", iAmount: "Importo totale pagato in euro (facoltativo)", refcsv: "Riepilogo referral", issue: "Emetti", issueTitle: "Emetti biglietti", iName: "Nome dell'acquirente", iEmail: "Email", iNames: "Nomi sui biglietti (uno per riga, facoltativo)", iSend: "Invia subito l'email", iGo: "Crea biglietti", iCreated: "Creati {0} biglietti.", iSentOk: "Email inviata", iSentNo: "Email NON inviata: usa «Scarica» o «Reinvia» da Cerca", iDl: "Scarica", e_bad_input: "Dati non validi", title: "Controllo ingressi", password: "Password staff", enter: "Entra", search: "Cerca", logout: "Esci", hint: "Inquadra il QR del biglietto", next: "Prossimo", back: "← Scanner", export: "Scarica elenco CSV", searchph: "Cerca nome, email, codice o referral",
+    it: { newSales: "Nuovi biglietti venduti: {0}", newSale1: "Nuovo biglietto venduto: {0}", del: "Elimina selezionati", confirmDel: "Eliminare definitivamente {0} biglietto/i?\n\n{1}\n\nOperazione non annullabile.", delEntered: "Attenzione: almeno un biglietto risulta gia entrato.", deleted: "Eliminati: {0}", select: "Seleziona", cCode: "Codice", cName: "Nome", cEmail: "Email", cStatus: "Stato", cCreated: "Creato", cSent: "Email inviata", cEntry: "Ingresso", cRef: "Referral", cAmount: "Importo €", cActions: "Azioni", iRef: "Promotore / referral (facoltativo, es. svetlana)", iAmount: "Importo totale pagato in euro (facoltativo)", refcsv: "Riepilogo referral", issue: "Emetti", issueTitle: "Emetti biglietti", iName: "Nome dell'acquirente", iEmail: "Email", iNames: "Nomi sui biglietti (uno per riga, facoltativo)", iSend: "Invia subito l'email", iGo: "Crea biglietti", iCreated: "Creati {0} biglietti.", iSentOk: "Email inviata", iSentNo: "Email NON inviata: usa «Scarica» o «Reinvia» da Cerca", iDl: "Scarica", e_bad_input: "Dati non validi", title: "Controllo ingressi", password: "Password staff", enter: "Entra", search: "Cerca", logout: "Esci", hint: "Inquadra il QR del biglietto", next: "Prossimo", back: "← Scanner", export: "Scarica elenco CSV", searchph: "Cerca nome, email, codice o referral",
       entered: "Entrati", valid: "✔ VALIDO", used: "GIÀ USATO", cancelled: "ANNULLATO", invalid: "NON VALIDO", error: "ERRORE", nonet: "NESSUNA RETE", ticketOf: "biglietto {0} di {1}",
       usedAt: "Ingresso già registrato: {0}", cancelledD: "Biglietto rimborsato/annullato", invalidD: "Codice non riconosciuto", retry: "Riprova", checkNet: "Controlla la connessione e riprova",
       nocam: "Fotocamera non disponibile: consenti l'accesso alla fotocamera oppure usa «Cerca».", offline: "Connessione assente",
       tagValid: "valido", tagCancelled: "annullato", tagIn: "entrato", entry: "Ingresso", resend: "Reinvia", confirmResend: "Reinviare i biglietti a {0}?", sent: "Email inviata",
       e_bad_password: "Password errata", e_too_many: "Troppi tentativi, riprova tra qualche minuto", e_login_required: "Accesso richiesto", e_not_found: "Biglietto non trovato", e_server_error: "Errore del server", e_bad_action: "Azione sconosciuta", e_forbidden: "Non consentito" },
-    en: { del: "Delete selected", confirmDel: "Permanently delete {0} ticket(s)?\n\n{1}\n\nThis cannot be undone.", delEntered: "Warning: at least one ticket has already checked in.", deleted: "Deleted: {0}", select: "Select", cCode: "Code", cName: "Name", cEmail: "Email", cStatus: "Status", cCreated: "Created", cSent: "Email sent", cEntry: "Check-in", cRef: "Referral", cAmount: "Amount €", cActions: "Actions", iRef: "Promoter / referral (optional, e.g. svetlana)", iAmount: "Total amount paid in euro (optional)", refcsv: "Referral summary", issue: "Issue", issueTitle: "Issue tickets", iName: "Buyer's name", iEmail: "Email", iNames: "Names on tickets (one per line, optional)", iSend: "Send the email now", iGo: "Create tickets", iCreated: "{0} tickets created.", iSentOk: "Email sent", iSentNo: "Email NOT sent: use “Download” or “Resend” from Search", iDl: "Download", e_bad_input: "Invalid data", title: "Entrance check", password: "Staff password", enter: "Sign in", search: "Search", logout: "Sign out", hint: "Point the camera at the ticket QR code", next: "Next", back: "← Scanner", export: "Download CSV list", searchph: "Search name, email, code or referral",
+    en: { newSales: "New tickets sold: {0}", newSale1: "New ticket sold: {0}", del: "Delete selected", confirmDel: "Permanently delete {0} ticket(s)?\n\n{1}\n\nThis cannot be undone.", delEntered: "Warning: at least one ticket has already checked in.", deleted: "Deleted: {0}", select: "Select", cCode: "Code", cName: "Name", cEmail: "Email", cStatus: "Status", cCreated: "Created", cSent: "Email sent", cEntry: "Check-in", cRef: "Referral", cAmount: "Amount €", cActions: "Actions", iRef: "Promoter / referral (optional, e.g. svetlana)", iAmount: "Total amount paid in euro (optional)", refcsv: "Referral summary", issue: "Issue", issueTitle: "Issue tickets", iName: "Buyer's name", iEmail: "Email", iNames: "Names on tickets (one per line, optional)", iSend: "Send the email now", iGo: "Create tickets", iCreated: "{0} tickets created.", iSentOk: "Email sent", iSentNo: "Email NOT sent: use “Download” or “Resend” from Search", iDl: "Download", e_bad_input: "Invalid data", title: "Entrance check", password: "Staff password", enter: "Sign in", search: "Search", logout: "Sign out", hint: "Point the camera at the ticket QR code", next: "Next", back: "← Scanner", export: "Download CSV list", searchph: "Search name, email, code or referral",
       entered: "Checked in", valid: "✔ VALID", used: "ALREADY USED", cancelled: "CANCELLED", invalid: "NOT VALID", error: "ERROR", nonet: "NO NETWORK", ticketOf: "ticket {0} of {1}",
       usedAt: "Already checked in: {0}", cancelledD: "Ticket refunded/cancelled", invalidD: "Code not recognised", retry: "Try again", checkNet: "Check your connection and try again",
       nocam: "Camera not available: allow camera access or use “Search”.", offline: "No connection",
       tagValid: "valid", tagCancelled: "cancelled", tagIn: "in", entry: "Check in", resend: "Resend", confirmResend: "Resend the tickets to {0}?", sent: "Email sent",
       e_bad_password: "Wrong password", e_too_many: "Too many attempts, try again in a few minutes", e_login_required: "Sign-in required", e_not_found: "Ticket not found", e_server_error: "Server error", e_bad_action: "Unknown action", e_forbidden: "Not allowed" },
-    ru: { del: "Удалить выбранные", confirmDel: "Удалить навсегда билетов: {0}?\n\n{1}\n\nЭто действие нельзя отменить.", delEntered: "Внимание: хотя бы один билет уже отмечен на входе.", deleted: "Удалено: {0}", select: "Выбрать", cCode: "Код", cName: "Имя", cEmail: "Email", cStatus: "Статус", cCreated: "Создан", cSent: "Письмо отправлено", cEntry: "Вход", cRef: "Реферал", cAmount: "Сумма €", cActions: "Действия", iRef: "Партнёр / реферал (необязательно, напр. svetlana)", iAmount: "Общая сумма оплаты в евро (необязательно)", refcsv: "Сводка по рефералам", issue: "Выдать", issueTitle: "Выдать билеты", iName: "Имя покупателя", iEmail: "Email", iNames: "Имена на билетах (по одному в строке, необязательно)", iSend: "Отправить письмо сразу", iGo: "Создать билеты", iCreated: "Создано билетов: {0}.", iSentOk: "Письмо отправлено", iSentNo: "Письмо НЕ отправлено: «Скачать» или «Отправить снова» в поиске", iDl: "Скачать", e_bad_input: "Неверные данные", title: "Контроль входа", password: "Пароль сотрудника", enter: "Войти", search: "Поиск", logout: "Выйти", hint: "Наведите камеру на QR-код билета", next: "Далее", back: "← Сканер", export: "Скачать список CSV", searchph: "Поиск: имя, email, код или реферал",
+    ru: { newSales: "Новые проданные билеты: {0}", newSale1: "Продан новый билет: {0}", del: "Удалить выбранные", confirmDel: "Удалить навсегда билетов: {0}?\n\n{1}\n\nЭто действие нельзя отменить.", delEntered: "Внимание: хотя бы один билет уже отмечен на входе.", deleted: "Удалено: {0}", select: "Выбрать", cCode: "Код", cName: "Имя", cEmail: "Email", cStatus: "Статус", cCreated: "Создан", cSent: "Письмо отправлено", cEntry: "Вход", cRef: "Реферал", cAmount: "Сумма €", cActions: "Действия", iRef: "Партнёр / реферал (необязательно, напр. svetlana)", iAmount: "Общая сумма оплаты в евро (необязательно)", refcsv: "Сводка по рефералам", issue: "Выдать", issueTitle: "Выдать билеты", iName: "Имя покупателя", iEmail: "Email", iNames: "Имена на билетах (по одному в строке, необязательно)", iSend: "Отправить письмо сразу", iGo: "Создать билеты", iCreated: "Создано билетов: {0}.", iSentOk: "Письмо отправлено", iSentNo: "Письмо НЕ отправлено: «Скачать» или «Отправить снова» в поиске", iDl: "Скачать", e_bad_input: "Неверные данные", title: "Контроль входа", password: "Пароль сотрудника", enter: "Войти", search: "Поиск", logout: "Выйти", hint: "Наведите камеру на QR-код билета", next: "Далее", back: "← Сканер", export: "Скачать список CSV", searchph: "Поиск: имя, email, код или реферал",
       entered: "Вошли", valid: "✔ ДЕЙСТВИТЕЛЕН", used: "УЖЕ ИСПОЛЬЗОВАН", cancelled: "АННУЛИРОВАН", invalid: "НЕДЕЙСТВИТЕЛЕН", error: "ОШИБКА", nonet: "НЕТ СЕТИ", ticketOf: "билет {0} из {1}",
       usedAt: "Вход уже отмечен: {0}", cancelledD: "Билет возвращён/аннулирован", invalidD: "Код не распознан", retry: "Повторите", checkNet: "Проверьте соединение и повторите",
       nocam: "Камера недоступна: разрешите доступ к камере или используйте «Поиск».", offline: "Нет соединения",
@@ -62,6 +62,7 @@
 
   function show(which) {
     login.hidden = which !== "login"; scanner.hidden = which !== "scanner"; search.hidden = which !== "search"; issue.hidden = which !== "issue";
+    if (which !== "login") { setTimeout(pollNew, 800); }
     if (which === "scanner") { startCamera(); refreshStats(); } else { stopCamera(); }
   }
 
@@ -244,6 +245,29 @@
       });
     }).catch(function () { btn.disabled = false; m.textContent = t("offline"); });
   });
+
+  // ---- avviso nuove vendite (automatiche): controlla ogni 45 secondi mentre la pagina e aperta ----
+  var seenKey = "lf-scan-seen", lastMax = 0, alertedMax = 0;
+  function getSeen() { try { var v = localStorage.getItem(seenKey); return v === null ? null : parseInt(v, 10); } catch (e) { return null; } }
+  function setSeen(n) { try { localStorage.setItem(seenKey, String(n)); } catch (e) {} }
+  function pollNew() {
+    if (!login.hidden) { return; }
+    var s = getSeen();
+    api("recent", { since: s === null ? 0 : s }, "GET").then(function (j) {
+      if (j.max === undefined) { return; }
+      lastMax = j.max;
+      if (s === null) { setSeen(j.max); return; }       // primo accesso su questo dispositivo: nessun avviso per il passato
+      var n = (j.items || []).length;
+      if (!n || j.max === alertedMax) { return; }
+      alertedMax = j.max;
+      var names = j.items.slice(0, 5).map(function (it) { return it.holder_name; }).join(", ") + (n > 5 ? " +" + (n - 5) : "");
+      $("newsale-txt").textContent = (n === 1 ? t("newSale1", names) : t("newSales", n + " (" + names + ")"));
+      $("newsale").hidden = false;
+      beep(true);
+    }).catch(function () {});
+  }
+  $("newsale-ok").addEventListener("click", function () { $("newsale").hidden = true; if (lastMax) { setSeen(lastMax); } });
+  setInterval(pollNew, 45000);
 
   // ---- avvio ----
   applyLang();
