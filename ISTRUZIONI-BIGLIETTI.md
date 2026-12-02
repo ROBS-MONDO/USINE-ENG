@@ -67,3 +67,7 @@ Dopo ogni pagamento Stripe chiama `stripe-webhook.php`, che crea i biglietti e i
 3. Il webhook salva per ogni biglietto il nome del promotore e l'importo pagato. I rimborsi annullano i biglietti e non vengono contati.
 4. In `/scan/` → Cerca: **Riepilogo referral** scarica un CSV con, per ogni promotore, biglietti validi e incasso in euro; **Scarica elenco CSV** ha in più le colonne referral e importo. La percentuale la calcoli sull'incasso (es. 10 % di 120,00 €).
 5. Vendite fatte a mano da **Emetti**: compila promotore e importo totale pagato, per includerle nel riepilogo.
+
+## Eliminare biglietti
+
+In `/scan/` → Cerca: spunta uno o più biglietti nella prima colonna e premi **Elimina selezionati**. Compare sempre una finestra di conferma con l'elenco; l'eliminazione è definitiva (per biglietti già entrati la finestra lo segnala). Per un rimborso Stripe non serve eliminare: il biglietto si annulla da solo.

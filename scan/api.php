@@ -74,6 +74,21 @@ try {
         reply(['total' => (int)$r['total'], 'inside' => (int)($r['inside'] ?? 0)]);
     }
 
+    // Eliminazione definitiva di uno o piu' biglietti (la conferma e' chiesta nella pagina)
+    if ($action === 'delete' && $isPost) {
+        $codes = [];
+        foreach (preg_split('/[\s,]+/', strtoupper((string)($_POST['codes'] ?? ''))) as $c) {
+            if (preg_match('/^[A-Z0-9]{2,8}-P\d{4,}-[0-9A-F]{6}$/', $c)) { $codes[$c] = true; }
+        }
+        $codes = array_slice(array_keys($codes), 0, 100);
+        if (!$codes) { reply(['error' => 'bad_input'], 400); }
+        $in = implode(',', array_fill(0, count($codes), '?'));
+        $st = $pdo->prepare("DELETE FROM tickets WHERE code IN ($in)");
+        $st->execute($codes);
+        log_line('scan: eliminati ' . $st->rowCount() . ' biglietti: ' . implode(' ', $codes));
+        reply(['ok' => true, 'deleted' => $st->rowCount()]);
+    }
+
     // Elenco completo dei biglietti (per la tabella nella pagina Cerca)
     if ($action === 'list') {
         $ref = tk_has_referral_cols();
