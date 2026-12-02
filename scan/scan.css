@@ -39,3 +39,13 @@ select { font: inherit; border-radius: 10px; border: 1px solid #5b3a4d; backgrou
 #issue-form .chk { display: flex; gap: 8px; align-items: center; }
 #issue-out a { padding: 8px 12px; font-size: .85rem; text-decoration: none; }
 #issue-form .chk input { width: auto; margin: 0; }
+
+#search { max-width: none; }
+.tbl-wrap { overflow-x: auto; margin-top: 12px; border: 1px solid #3d1f2f; border-radius: 10px; }
+#tbl { border-collapse: collapse; width: 100%; font-size: .85rem; white-space: nowrap; }
+#tbl th, #tbl td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #3d1f2f; }
+#tbl th { position: sticky; top: 0; background: #2b0d1d; color: #e9c987; }
+#tbl tr.x td { color: #ff9a9a; text-decoration: line-through; }
+#tbl td button { padding: 5px 9px; font-size: .78rem; margin-right: 4px; }
+#app:has(#search:not([hidden])) { max-width: 1200px; }
+#tbl td:last-child { white-space: normal; min-width: 150px; }

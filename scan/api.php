@@ -74,6 +74,13 @@ try {
         reply(['total' => (int)$r['total'], 'inside' => (int)($r['inside'] ?? 0)]);
     }
 
+    // Elenco completo dei biglietti (per la tabella nella pagina Cerca)
+    if ($action === 'list') {
+        $ref = tk_has_referral_cols();
+        $rows = $pdo->query('SELECT code, holder_name, email, status, created_at, emailed_at, checked_in_at' . ($ref ? ', referrer, amount_cents' : '') . ' FROM tickets WHERE code IS NOT NULL ORDER BY id DESC LIMIT 5000')->fetchAll();
+        reply(['items' => $rows, 'ref' => $ref]);
+    }
+
     if ($action === 'search') {
         $q = trim((string)($_GET['q'] ?? ''));
         if (mb_strlen($q, 'UTF-8') < 2) { reply(['items' => []]); }

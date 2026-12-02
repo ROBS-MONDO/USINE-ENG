@@ -48,8 +48,9 @@
       <a id="btn-export" class="ghost" href="api.php?action=export" data-i18n="export">Scarica elenco CSV</a>
       <a id="btn-ref" class="ghost" href="api.php?action=referrals" data-i18n="refcsv">Riepilogo referral</a>
     </header>
-    <input type="search" id="q" data-i18n-ph="searchph" placeholder="Nome, email o codice (min. 2 lettere)" autocomplete="off">
-    <ul id="items"></ul>
+    <input type="search" id="q" data-i18n-ph="searchph" placeholder="Cerca nome, email, codice o referral" autocomplete="off">
+    <div class="tbl-wrap"><table id="tbl"><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+    <p id="tbl-count" class="msg"></p>
   </section>
 <section id="issue" hidden>
     <header>

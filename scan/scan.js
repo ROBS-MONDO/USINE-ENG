@@ -6,19 +6,19 @@
 
   // ---- lingue: italiano, inglese, russo ----
   var STR = {
-    it: { iRef: "Promotore / referral (facoltativo, es. svetlana)", iAmount: "Importo totale pagato in euro (facoltativo)", refcsv: "Riepilogo referral", issue: "Emetti", issueTitle: "Emetti biglietti", iName: "Nome dell'acquirente", iEmail: "Email", iNames: "Nomi sui biglietti (uno per riga, facoltativo)", iSend: "Invia subito l'email", iGo: "Crea biglietti", iCreated: "Creati {0} biglietti.", iSentOk: "Email inviata", iSentNo: "Email NON inviata: usa «Scarica» o «Reinvia» da Cerca", iDl: "Scarica", e_bad_input: "Dati non validi", title: "Controllo ingressi", password: "Password staff", enter: "Entra", search: "Cerca", logout: "Esci", hint: "Inquadra il QR del biglietto", next: "Prossimo", back: "← Scanner", export: "Scarica elenco CSV", searchph: "Nome, email o codice (min. 2 lettere)",
+    it: { cCode: "Codice", cName: "Nome", cEmail: "Email", cStatus: "Stato", cCreated: "Creato", cSent: "Email inviata", cEntry: "Ingresso", cRef: "Referral", cAmount: "Importo €", cActions: "Azioni", iRef: "Promotore / referral (facoltativo, es. svetlana)", iAmount: "Importo totale pagato in euro (facoltativo)", refcsv: "Riepilogo referral", issue: "Emetti", issueTitle: "Emetti biglietti", iName: "Nome dell'acquirente", iEmail: "Email", iNames: "Nomi sui biglietti (uno per riga, facoltativo)", iSend: "Invia subito l'email", iGo: "Crea biglietti", iCreated: "Creati {0} biglietti.", iSentOk: "Email inviata", iSentNo: "Email NON inviata: usa «Scarica» o «Reinvia» da Cerca", iDl: "Scarica", e_bad_input: "Dati non validi", title: "Controllo ingressi", password: "Password staff", enter: "Entra", search: "Cerca", logout: "Esci", hint: "Inquadra il QR del biglietto", next: "Prossimo", back: "← Scanner", export: "Scarica elenco CSV", searchph: "Cerca nome, email, codice o referral",
       entered: "Entrati", valid: "✔ VALIDO", used: "GIÀ USATO", cancelled: "ANNULLATO", invalid: "NON VALIDO", error: "ERRORE", nonet: "NESSUNA RETE", ticketOf: "biglietto {0} di {1}",
       usedAt: "Ingresso già registrato: {0}", cancelledD: "Biglietto rimborsato/annullato", invalidD: "Codice non riconosciuto", retry: "Riprova", checkNet: "Controlla la connessione e riprova",
       nocam: "Fotocamera non disponibile: consenti l'accesso alla fotocamera oppure usa «Cerca».", offline: "Connessione assente",
       tagValid: "valido", tagCancelled: "annullato", tagIn: "entrato", entry: "Ingresso", resend: "Reinvia", confirmResend: "Reinviare i biglietti a {0}?", sent: "Email inviata",
       e_bad_password: "Password errata", e_too_many: "Troppi tentativi, riprova tra qualche minuto", e_login_required: "Accesso richiesto", e_not_found: "Biglietto non trovato", e_server_error: "Errore del server", e_bad_action: "Azione sconosciuta", e_forbidden: "Non consentito" },
-    en: { iRef: "Promoter / referral (optional, e.g. svetlana)", iAmount: "Total amount paid in euro (optional)", refcsv: "Referral summary", issue: "Issue", issueTitle: "Issue tickets", iName: "Buyer's name", iEmail: "Email", iNames: "Names on tickets (one per line, optional)", iSend: "Send the email now", iGo: "Create tickets", iCreated: "{0} tickets created.", iSentOk: "Email sent", iSentNo: "Email NOT sent: use “Download” or “Resend” from Search", iDl: "Download", e_bad_input: "Invalid data", title: "Entrance check", password: "Staff password", enter: "Sign in", search: "Search", logout: "Sign out", hint: "Point the camera at the ticket QR code", next: "Next", back: "← Scanner", export: "Download CSV list", searchph: "Name, email or code (min. 2 letters)",
+    en: { cCode: "Code", cName: "Name", cEmail: "Email", cStatus: "Status", cCreated: "Created", cSent: "Email sent", cEntry: "Check-in", cRef: "Referral", cAmount: "Amount €", cActions: "Actions", iRef: "Promoter / referral (optional, e.g. svetlana)", iAmount: "Total amount paid in euro (optional)", refcsv: "Referral summary", issue: "Issue", issueTitle: "Issue tickets", iName: "Buyer's name", iEmail: "Email", iNames: "Names on tickets (one per line, optional)", iSend: "Send the email now", iGo: "Create tickets", iCreated: "{0} tickets created.", iSentOk: "Email sent", iSentNo: "Email NOT sent: use “Download” or “Resend” from Search", iDl: "Download", e_bad_input: "Invalid data", title: "Entrance check", password: "Staff password", enter: "Sign in", search: "Search", logout: "Sign out", hint: "Point the camera at the ticket QR code", next: "Next", back: "← Scanner", export: "Download CSV list", searchph: "Search name, email, code or referral",
       entered: "Checked in", valid: "✔ VALID", used: "ALREADY USED", cancelled: "CANCELLED", invalid: "NOT VALID", error: "ERROR", nonet: "NO NETWORK", ticketOf: "ticket {0} of {1}",
       usedAt: "Already checked in: {0}", cancelledD: "Ticket refunded/cancelled", invalidD: "Code not recognised", retry: "Try again", checkNet: "Check your connection and try again",
       nocam: "Camera not available: allow camera access or use “Search”.", offline: "No connection",
       tagValid: "valid", tagCancelled: "cancelled", tagIn: "in", entry: "Check in", resend: "Resend", confirmResend: "Resend the tickets to {0}?", sent: "Email sent",
       e_bad_password: "Wrong password", e_too_many: "Too many attempts, try again in a few minutes", e_login_required: "Sign-in required", e_not_found: "Ticket not found", e_server_error: "Server error", e_bad_action: "Unknown action", e_forbidden: "Not allowed" },
-    ru: { iRef: "Партнёр / реферал (необязательно, напр. svetlana)", iAmount: "Общая сумма оплаты в евро (необязательно)", refcsv: "Сводка по рефералам", issue: "Выдать", issueTitle: "Выдать билеты", iName: "Имя покупателя", iEmail: "Email", iNames: "Имена на билетах (по одному в строке, необязательно)", iSend: "Отправить письмо сразу", iGo: "Создать билеты", iCreated: "Создано билетов: {0}.", iSentOk: "Письмо отправлено", iSentNo: "Письмо НЕ отправлено: «Скачать» или «Отправить снова» в поиске", iDl: "Скачать", e_bad_input: "Неверные данные", title: "Контроль входа", password: "Пароль сотрудника", enter: "Войти", search: "Поиск", logout: "Выйти", hint: "Наведите камеру на QR-код билета", next: "Далее", back: "← Сканер", export: "Скачать список CSV", searchph: "Имя, email или код (от 2 букв)",
+    ru: { cCode: "Код", cName: "Имя", cEmail: "Email", cStatus: "Статус", cCreated: "Создан", cSent: "Письмо отправлено", cEntry: "Вход", cRef: "Реферал", cAmount: "Сумма €", cActions: "Действия", iRef: "Партнёр / реферал (необязательно, напр. svetlana)", iAmount: "Общая сумма оплаты в евро (необязательно)", refcsv: "Сводка по рефералам", issue: "Выдать", issueTitle: "Выдать билеты", iName: "Имя покупателя", iEmail: "Email", iNames: "Имена на билетах (по одному в строке, необязательно)", iSend: "Отправить письмо сразу", iGo: "Создать билеты", iCreated: "Создано билетов: {0}.", iSentOk: "Письмо отправлено", iSentNo: "Письмо НЕ отправлено: «Скачать» или «Отправить снова» в поиске", iDl: "Скачать", e_bad_input: "Неверные данные", title: "Контроль входа", password: "Пароль сотрудника", enter: "Войти", search: "Поиск", logout: "Выйти", hint: "Наведите камеру на QR-код билета", next: "Далее", back: "← Сканер", export: "Скачать список CSV", searchph: "Поиск: имя, email, код или реферал",
       entered: "Вошли", valid: "✔ ДЕЙСТВИТЕЛЕН", used: "УЖЕ ИСПОЛЬЗОВАН", cancelled: "АННУЛИРОВАН", invalid: "НЕДЕЙСТВИТЕЛЕН", error: "ОШИБКА", nonet: "НЕТ СЕТИ", ticketOf: "билет {0} из {1}",
       usedAt: "Вход уже отмечен: {0}", cancelledD: "Билет возвращён/аннулирован", invalidD: "Код не распознан", retry: "Повторите", checkNet: "Проверьте соединение и повторите",
       nocam: "Камера недоступна: разрешите доступ к камере или используйте «Поиск».", offline: "Нет соединения",
@@ -41,7 +41,7 @@
     document.title = t("title");
     refreshStats();
   }
-  function setLang(l) { lang = l; try { localStorage.setItem("lf-scan-lang", l); } catch (e) {} applyLang(); if (!search.hidden) { $("q").dispatchEvent(new Event("input")); } }
+  function setLang(l) { lang = l; try { localStorage.setItem("lf-scan-lang", l); } catch (e) {} applyLang(); if (!search.hidden) { renderTable(); } }
   $("lang").addEventListener("change", function () { setLang(this.value); });
   $("lang2").addEventListener("change", function () { setLang(this.value); });
   $("lang3").addEventListener("change", function () { setLang(this.value); });
@@ -153,43 +153,47 @@
     api("stats").then(function (j) { if (j.total !== undefined) { $("stats").textContent = t("entered") + " " + j.inside + " / " + j.total; } }).catch(function () {});
   }
 
-  // ---- ricerca manuale ----
-  $("btn-list").addEventListener("click", function () { show("search"); $("q").focus(); });
+  // ---- elenco biglietti (tabella) con filtro ----
+  var allItems = [], hasRef = false;
+  $("btn-list").addEventListener("click", function () { show("search"); loadList(); $("q").focus(); });
   $("btn-back").addEventListener("click", function () { show("scanner"); });
-  var timer = null;
-  $("q").addEventListener("input", function () {
-    clearTimeout(timer);
-    var q = this.value;
-    timer = setTimeout(function () {
-      api("search", { q: q }, "GET").then(function (j) { renderItems(j.items || []); });
-    }, 250);
-  });
-  function renderItems(items) {
-    var ul = $("items"); ul.textContent = "";
-    items.forEach(function (it) {
-      var li = document.createElement("li");
-      var who = document.createElement("div"); who.className = "who";
-      var b = document.createElement("b"); b.textContent = it.holder_name;
-      var s = document.createElement("small"); s.textContent = it.email + " · " + it.code;
-      who.appendChild(b); who.appendChild(s);
-      var tag = document.createElement("span"); tag.className = "tag";
-      if (it.status !== "valid") { tag.className += " x"; tag.textContent = t("tagCancelled"); }
-      else if (it.checked_in_at) { tag.className += " in"; tag.textContent = t("tagIn") + " " + it.checked_in_at.slice(11, 16); }
-      else { tag.textContent = t("tagValid"); }
-      li.appendChild(who); li.appendChild(tag);
+  function loadList() {
+    api("list", null, "GET").then(function (j) { allItems = j.items || []; hasRef = !!j.ref; renderTable(); }).catch(function () { $("tbl-count").textContent = t("offline"); });
+  }
+  $("q").addEventListener("input", renderTable);
+  function fmt(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) + " " + d.slice(11, 16) : ""; }
+  function renderTable() {
+    var q = $("q").value.trim().toLowerCase();
+    var cols = ["cCode", "cName", "cEmail", "cStatus", "cCreated", "cSent", "cEntry"].concat(hasRef ? ["cRef", "cAmount"] : []).concat(["cActions"]);
+    var head = $("thead"); head.textContent = "";
+    cols.forEach(function (c) { var th = document.createElement("th"); th.textContent = t(c); head.appendChild(th); });
+    var body = $("tbody"); body.textContent = "";
+    var shown = allItems.filter(function (it) {
+      return !q || [it.code, it.holder_name, it.email, it.referrer].join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+    shown.forEach(function (it) {
+      var tr = document.createElement("tr");
+      if (it.status !== "valid") { tr.className = "x"; }
+      function td(txt) { var c = document.createElement("td"); c.textContent = txt == null ? "" : txt; tr.appendChild(c); return c; }
+      td(it.code); td(it.holder_name); td(it.email);
+      td(it.status === "valid" ? t("tagValid") : t("tagCancelled"));
+      td(fmt(it.created_at)); td(fmt(it.emailed_at)); td(fmt(it.checked_in_at));
+      if (hasRef) { td(it.referrer || ""); td(it.amount_cents != null ? (it.amount_cents / 100).toFixed(2) : ""); }
+      var act = td("");
       if (it.status === "valid" && !it.checked_in_at) {
         var bi = document.createElement("button"); bi.type = "button"; bi.textContent = t("entry");
         bi.addEventListener("click", function () { show("scanner"); busy = true; lastCode = it.code; lastAt = Date.now(); checkin(it.code); });
-        li.appendChild(bi);
+        act.appendChild(bi);
       }
       var br = document.createElement("button"); br.type = "button"; br.className = "ghost"; br.textContent = t("resend");
       br.addEventListener("click", function () {
         if (!confirm(t("confirmResend", it.email))) { return; }
-        api("resend", { code: it.code }).then(function (j) { alert(j.ok ? t("sent") : err(j)); });
+        api("resend", { code: it.code }).then(function (j) { alert(j.ok ? t("sent") : err(j)); loadList(); });
       });
-      li.appendChild(br);
-      ul.appendChild(li);
+      act.appendChild(br);
+      body.appendChild(tr);
     });
+    $("tbl-count").textContent = shown.length + " / " + allItems.length;
   }
 
   // ---- emissione manuale ----
