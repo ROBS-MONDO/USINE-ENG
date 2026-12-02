@@ -14,11 +14,11 @@ $sigHeader = $_SERVER['HTTP_STRIPE_SIGNATURE'] ?? '';
 try {
     $cfg = cfg();
 } catch (Throwable $e) {
-    log_line('config: ' . $e->getMessage());
+    log_line('Webhook: configurazione non leggibile (' . $e->getMessage() . ')', true);
     out(500);
 }
 $secret = $cfg['stripe']['webhook_secret'] ?? '';
-if ($secret === '') { log_line('webhook_secret non impostato'); out(500); }
+if ($secret === '') { log_line('Webhook: webhook_secret non impostato in config.php', true); out(500); }
 
 // Verifica della firma Stripe (HMAC-SHA256 su "timestamp.payload", tolleranza 5 minuti)
 $ts = null; $sigs = [];
@@ -28,11 +28,11 @@ foreach (explode(',', $sigHeader) as $part) {
     if ($kv[0] === 't') { $ts = $kv[1]; }
     if ($kv[0] === 'v1') { $sigs[] = $kv[1]; }
 }
-if ($ts === null || !$sigs || abs(time() - (int)$ts) > 300) { log_line('firma assente o scaduta'); out(400, 'bad signature'); }
+if ($ts === null || !$sigs || abs(time() - (int)$ts) > 300) { log_line('firma assente o scaduta', $sigHeader !== ''); out(400, 'bad signature'); }
 $expected = hash_hmac('sha256', $ts . '.' . $payload, $secret);
 $ok = false;
 foreach ($sigs as $s) { if (hash_equals($expected, $s)) { $ok = true; } }
-if (!$ok) { log_line('firma non valida: il webhook_secret in config.php non corrisponde a quello di Stripe'); out(400, 'bad signature'); }
+if (!$ok) { log_line('Webhook: firma Stripe non valida, controlla webhook_secret in config.php', true); out(400, 'bad signature'); }
 
 $event = json_decode($payload, true);
 if (!is_array($event) || empty($event['type'])) { out(400); }
@@ -48,12 +48,12 @@ try {
             $links = [$cfg['stripe']['payment_link_id'] => ['tickets' => 1, 'price_cents' => (int)($cfg['stripe']['ticket_price_cents'] ?? 3000)]];
         }
         $linkId = (string)($obj['payment_link'] ?? '');
-        if ($linkId === '' || !isset($links[$linkId])) { log_line('session ' . ($obj['id'] ?? '?') . ': payment link non in config.php (' . ($linkId !== '' ? $linkId : 'vuoto') . '), nessun biglietto creato'); out(200, 'other product'); }
+        if ($linkId === '' || !isset($links[$linkId])) { log_line('Pagamento senza biglietti: link non in config.php (' . ($linkId !== '' ? $linkId : 'vuoto') . '), sessione ' . ($obj['id'] ?? '?'), true); out(200, 'other product'); }
         $perUnit = max(1, (int)($links[$linkId]['tickets'] ?? 1));
 
         $sessionId = (string)$obj['id'];
         $email = trim((string)($obj['customer_details']['email'] ?? $obj['customer_email'] ?? ''));
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { log_line("session $sessionId: email mancante"); out(200, 'no email'); }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { log_line("Pagamento senza biglietti: email del cliente mancante, sessione $sessionId", true); out(200, 'no email'); }
         $name = tk_clean_name($obj['customer_details']['name'] ?? '');
 
         // Quantita': dall'API Stripe se c'e' la chiave, altrimenti dall'importo pagato
@@ -89,6 +89,6 @@ try {
 
     out(200, 'ignored');
 } catch (Throwable $e) {
-    log_line('errore: ' . get_class($e) . ' ' . $e->getMessage());
+    log_line('Webhook: errore del server (' . get_class($e) . ': ' . $e->getMessage() . ')', true);
     out(500, 'error'); // Stripe riprova piu' volte
 }

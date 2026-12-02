@@ -75,3 +75,11 @@ In `/scan/` → Cerca: spunta uno o più biglietti nella prima colonna e premi *
 ## Avviso nuove vendite in /scan/
 
 Finché la pagina `/scan/` è aperta (anche in un'altra scheda), ogni 45 secondi controlla se ci sono nuovi biglietti venduti in automatico da Stripe. Se ci sono compare in alto una barra verde con i nomi e suona un beep; **OK** la chiude. Non avvisa per i biglietti emessi a mano. Il primo accesso da un nuovo dispositivo non mostra avvisi per il passato.
+
+## Avviso problemi in /scan/ (barra rossa)
+
+Con la pagina aperta, ogni 45 secondi `/scan/` controlla due cose e, se serve, mostra una barra **rossa** con beep (OK la chiude):
+- errori del webhook: firma Stripe non valida (webhook_secret sbagliato), pagamento senza biglietti (link di pagamento non in `config.php` o email mancante), errore del server;
+- biglietti validi creati da più di 5 minuti ma **non ancora inviati per email** (per esempio password SMTP errata): usa Cerca → Reinvia.
+
+Limite: se Stripe non riesce nemmeno a raggiungere `stripe-webhook.php` (indirizzo sbagliato, reindirizzamento, sito fermo) il server non vede nulla e non può avvisare: in quel caso guarda in Stripe → Webhook → Event deliveries.

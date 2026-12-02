@@ -98,6 +98,23 @@ try {
         reply(['max' => $max, 'items' => $st->fetchAll()]);
     }
 
+    // Avvisi di problemi nel sistema biglietti: righe scritte dal webhook + biglietti non ancora inviati per email
+    if ($action === 'alerts') {
+        $since = trim((string)($_GET['since'] ?? ''));
+        if (!preg_match('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $since)) { $since = date('Y-m-d H:i:s', time() - 3 * 86400); }
+        $items = [];
+        $f = __DIR__ . '/../ticket/logs/alerts.log';
+        if (is_file($f)) {
+            foreach (array_slice(file($f, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [], -100) as $line) {
+                $kv = explode('|', $line, 2);
+                if (count($kv) === 2 && $kv[0] > $since) { $items[] = ['ts' => $kv[0], 'msg' => $kv[1]]; }
+            }
+        }
+        $st = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE status='valid' AND code IS NOT NULL AND emailed_at IS NULL AND created_at < ?");
+        $st->execute([date('Y-m-d H:i:s', time() - 300)]);
+        reply(['items' => array_slice($items, -5), 'unsent' => (int)$st->fetchColumn()]);
+    }
+
     // Elenco completo dei biglietti (per la tabella nella pagina Cerca)
     if ($action === 'list') {
         $ref = tk_has_referral_cols();

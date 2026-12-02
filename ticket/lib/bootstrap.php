@@ -27,8 +27,13 @@ function db() {
 
 function now() { return date('Y-m-d H:i:s'); }
 
-function log_line($msg) {
+// Scrive nel registro; con $alert = true la riga compare anche come avviso nella pagina /scan/
+function log_line($msg, $alert = false) {
     $dir = __DIR__ . '/../logs';
     if (!is_dir($dir)) { @mkdir($dir, 0750, true); }
     @file_put_contents($dir . '/webhook.log', '[' . now() . '] ' . $msg . "\n", FILE_APPEND | LOCK_EX);
+    if ($alert) {
+        $one = trim(preg_replace('/[\r\n|]+/', ' ', (string)$msg));
+        @file_put_contents($dir . '/alerts.log', now() . '|' . mb_substr($one, 0, 300, 'UTF-8') . "\n", FILE_APPEND | LOCK_EX);
+    }
 }
