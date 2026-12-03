@@ -1,10 +1,11 @@
 /*
  * Class: OpcManager
- * VERSION: V2.01
- * DATE: 2026-12-01
+ * VERSION: V2.02
+ * DATE: 2026-12-03
  * Modifications:
  * - V2.01: chiude il client OPC creato se connect() fallisce (connessioni orfane verso KEPServerEX).
  * - V2.01: backoff di 10 secondi tra tentativi di riconnessione falliti.
+ * - V2.02: discovery eseguita una sola volta (endpoint in cache) e annullata se va in timeout.
  * - Aggiunto writeValueFast() per i comandi operatore critici.
  * - La scrittura FAST usa il client OPC gia connesso e parte immediatamente.
  * - Timeout conferma scrittura FAST limitato a 1 secondo.
@@ -32,6 +33,7 @@ import org.eclipse.milo.opcua.stack.core.types.structured.ReadValueId;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -55,6 +57,9 @@ public final class OpcManager {
 
     // Accesso solo sotto LOCK. 0 = nessun fallimento recente.
     private static long lastReconnectFailureNanos = 0;
+
+    // Accesso solo sotto LOCK. Endpoint scoperto al primo collegamento riuscito alla discovery.
+    private static EndpointDescription cachedEndpoint = null;
 
     private static volatile OpcUaClient client;
     private static volatile boolean connected = false;
@@ -320,7 +325,13 @@ public final class OpcManager {
                 ? requestedAppUri
                 : "urn:mondo:gui";
 
-        EndpointDescription endpoint = selectNoneEndpoint(KEP_URL);
+        // La discovery si fa una sola volta: l'endpoint (SecurityPolicy None) e statico.
+        // Cosi un server lento non riceve una nuova connessione di discovery a ogni retry.
+        EndpointDescription endpoint = cachedEndpoint;
+        if (endpoint == null) {
+            endpoint = selectNoneEndpoint(KEP_URL);
+            cachedEndpoint = endpoint;
+        }
 
         OpcUaClientConfigBuilder cfg = new OpcUaClientConfigBuilder();
         cfg.setApplicationName(LocalizedText.english(effectiveAppName));
@@ -354,8 +365,16 @@ public final class OpcManager {
     }
 
     private static EndpointDescription selectNoneEndpoint(String endpointUrl) throws Exception {
-        List<EndpointDescription> endpoints = DiscoveryClient.getEndpoints(endpointUrl)
-                .get(DISCOVERY_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        CompletableFuture<List<EndpointDescription>> discovery = DiscoveryClient.getEndpoints(endpointUrl);
+        List<EndpointDescription> endpoints;
+        try {
+            endpoints = discovery.get(DISCOVERY_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            // Annulla la richiesta in corso: senza cancel() la connessione di discovery
+            // resterebbe aperta verso KEPServerEX anche dopo il timeout.
+            discovery.cancel(true);
+            throw ex;
+        }
 
         for (EndpointDescription endpoint : endpoints) {
             if (SecurityPolicy.None.getUri().equals(endpoint.getSecurityPolicyUri())) {
