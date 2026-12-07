@@ -11,7 +11,7 @@ import javax.swing.*;
  */
 public class B1_Menu extends JFrame {
 
-    private static final String TITLE = "Banbury 1";
+    private static final String TITLE = "Banbury 1 Sinoptique";
     private static final double LOGO_SCALE = 0.55;
     private static final int LOGO_W = 300;
 
