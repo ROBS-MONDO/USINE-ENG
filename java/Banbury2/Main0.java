@@ -10,7 +10,6 @@ import javax.swing.*;
 public class Main0 extends JFrame {
 
     private static final String VERSION = "V41.01";
-    private static final String TITLE = "Banbury 2";
     private static final double LOGO_SCALE = 0.55;
     private static final int LOGO_W = 300;
 
@@ -292,7 +291,11 @@ public class Main0 extends JFrame {
         logo.setPreferredSize(new Dimension(LOGO_W, 56));
 
         // intestazione centrale; il distanziatore a sinistra bilancia il logo cosi' il titolo resta centrato
-        JLabel title = new JLabel(TITLE, SwingConstants.CENTER);
+        // POSTO1 (Mixer + Recettes) = Haut Synoptique; POSTO0 (Mixer, Extrudeuse, Tunnel) = Bas Synoptique
+        String titleText = (postazione == Postazione.POSTO1)
+                ? "Banbury 2 Haut Synoptique"
+                : "Banbury 2 Bas Synoptique";
+        JLabel title = new JLabel(titleText, SwingConstants.CENTER);
         title.setFont(new Font("Arial", Font.BOLD, 60));
 
         panel.add(Box.createHorizontalStrut(LOGO_W), BorderLayout.WEST);
