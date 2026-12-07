@@ -11,8 +11,8 @@ public class Main0 extends JFrame {
 
     private static final String VERSION = "V41.01";
     private static final String TITLE = "Banbury 2";
-    private static final double LOGO_SCALE = 0.46;
-    private static final int LOGO_W = 215;
+    private static final double LOGO_SCALE = 0.55;
+    private static final int LOGO_W = 300;
 
     private enum Postazione {
         POSTO0,
@@ -193,6 +193,7 @@ public class Main0 extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+                g2.translate(0, 16); // un po' piu' in basso
                 g2.scale(LOGO_SCALE, LOGO_SCALE); // logo ridotto, a destra
                 drawMondoSymbol(g2);
                 drawMondoText(g2);

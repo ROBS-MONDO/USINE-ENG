@@ -12,8 +12,8 @@ import javax.swing.*;
 public class B1_Menu extends JFrame {
 
     private static final String TITLE = "Banbury 1";
-    private static final double LOGO_SCALE = 0.46;
-    private static final int LOGO_W = 215;
+    private static final double LOGO_SCALE = 0.55;
+    private static final int LOGO_W = 300;
 
     private final Runnable openMixer;
     private final Runnable openRecipes;
@@ -121,6 +121,7 @@ public class B1_Menu extends JFrame {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.translate(0, 16); // un po' piu' in basso
                 g2.scale(LOGO_SCALE, LOGO_SCALE);
                 drawSymbol(g2);
                 drawText(g2);
