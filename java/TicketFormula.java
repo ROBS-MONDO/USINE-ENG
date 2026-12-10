@@ -166,10 +166,12 @@ public class TicketFormula extends JFrame {
         JButton btnPrint = new JButton("Imprimer");
         JButton btnCopy = new JButton("COPIER");
         JButton btnAssociateRecipe = new JButton("ASSOCIER RECETTE");
+        JButton btnDeleteFormule = new JButton("SUPPRIMER FORMULE");
         JButton btnReset = new JButton("Réinitialiser les deux étiquettes");
         btnPrint.addActionListener(e -> printTicket());
         btnCopy.addActionListener(e -> copyCurrentFormule());
         btnAssociateRecipe.addActionListener(e -> associateRecipeToCurrentFormule());
+        btnDeleteFormule.addActionListener(e -> deleteCurrentCopiedFormule());
         btnReset.addActionListener(e -> {
             ticketLeft.applyFormuleDefaults();
             ticketRight.applyFormuleDefaults();
@@ -191,6 +193,7 @@ public class TicketFormula extends JFrame {
         leftButtonsTop.add(btnReset);
         leftButtonsTop.add(chkSyncLabels);
         leftButtonsBottom.add(btnAssociateRecipe);
+        leftButtonsBottom.add(btnDeleteFormule);
         leftButtons.add(leftButtonsTop);
         leftButtons.add(leftButtonsBottom);
 
@@ -784,6 +787,59 @@ public class TicketFormula extends JFrame {
                     + "Choix NVARCHAR(MAX) NULL, "
                     + "PRIMARY KEY (Nom, Ordre))");
         }
+    }
+
+    // Connexion partagée avec ZBEC.java (même base "Mondo").
+    static Connection openMondoConnection() throws Exception {
+        Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
+        DriverManager.setLoginTimeout(5);
+        return DriverManager.getConnection(RECIPES_DB_URL, RECIPES_DB_USER, RECIPES_DB_PASS);
+    }
+
+    // Seules les formules créées avec COPIER peuvent être supprimées (les formules d'origine sont dans le code).
+    private void deleteCurrentCopiedFormule() {
+        String name = getSelectedFormule();
+        if (name == null || !copiedFormules.containsKey(name.trim().toUpperCase())) {
+            JOptionPane.showMessageDialog(this,
+                    "Seules les formules créées avec COPIER peuvent être supprimées.",
+                    "Supprimer formule", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String key = name.trim().toUpperCase();
+        int answer = JOptionPane.showConfirmDialog(this,
+                "Supprimer définitivement la formule \"" + key + "\" ?",
+                "Supprimer formule", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+        if (answer != JOptionPane.YES_OPTION) return;
+
+        try (Connection conn = openMondoConnection()) {
+            ensureCopiedFormuleTables(conn);
+            conn.setAutoCommit(false);
+            try {
+                for (String sql : new String[] {
+                        "DELETE FROM dbo.TicketFormuleCopiesLignes WHERE Nom = ?",
+                        "DELETE FROM dbo.TicketFormuleCopies WHERE Nom = ?" }) {
+                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                        ps.setString(1, key);
+                        ps.executeUpdate();
+                    }
+                }
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                throw ex;
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            JOptionPane.showMessageDialog(this,
+                    "Erreur de suppression dans la base : " + fullError(ex),
+                    "Supprimer formule", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        copiedFormules.remove(key);
+        formulaModel.removeElement(key);
+        if (formulaModel.getSize() > 0) cmbFormule.setSelectedIndex(0);
+        ticketLeft.applyFormuleDefaults();
+        ticketRight.applyFormuleDefaults();
     }
 
     private void saveCopiedFormule(String name, FormuleData d) {
