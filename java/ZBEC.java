@@ -172,7 +172,7 @@ public class ZBEC extends JFrame {
 
         cmbFormule.addActionListener(this::formulaChanged);
         cmbFormule.setSelectedItem("CO2011");
-        cardLayout.show(cardPanel, "CO2011");
+        cardLayout.show(cardPanel, getSelectedFormule());
     }
 
     private JComponent buildToolbar() {
@@ -332,12 +332,24 @@ public class ZBEC extends JFrame {
             if (!f.isEmpty()) values.put(f, f);
         }
 
-        // Base de données : liste des formules ajoutées + formules ayant des lignes.
+        // Base de données : liste complète des formules (une fois la base initialisée, elle fait foi).
         try {
             dbLoadAll();
+            dbAvailable = true;
+            if (dbSeeded) {
+                LinkedHashMap<String, String> fromDb = new LinkedHashMap<String, String>();
+                java.util.Set<String> inDb = new java.util.LinkedHashSet<String>(dbFormules);
+                inDb.addAll(dbData.keySet());
+                for (String f : DEFAULT_FORMULES) {
+                    String n = normalizeNewFormuleName(f);
+                    if (inDb.remove(n)) fromDb.put(n, n);
+                }
+                for (String f : inDb) fromDb.put(f, f);
+                FORMULES = fromDb.values().toArray(new String[0]);
+                return;
+            }
             for (String f : dbFormules) values.put(f, f);
             for (String f : dbData.keySet()) values.put(f, f);
-            dbAvailable = true;
         } catch (Exception ex) {
             dbAvailable = false;
             ex.printStackTrace();
@@ -353,6 +365,16 @@ public class ZBEC extends JFrame {
         }
 
         FORMULES = values.values().toArray(new String[0]);
+        if (dbAvailable) {
+            // Première utilisation : écrit dans la base toutes les formules d'origine.
+            try { saveFormulesToDb(); }
+            catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this,
+                        "Erreur écriture des formules dans la base : " + fullError(ex),
+                        "ZBEC", JOptionPane.WARNING_MESSAGE);
+            }
+        }
     }
 
     private void loadFormulesFromLegacyFiles(LinkedHashMap<String, String> values) {
@@ -404,6 +426,7 @@ public class ZBEC extends JFrame {
     // ===== Persistance base de données (SQL Server "Mondo", via TicketFormula.openMondoConnection) =====
     private boolean dbAvailable = false;
     private boolean dbHasRows = false;
+    private boolean dbSeeded = false; // formules d'origine déjà écrites dans la base pour ce Banbury
     private final List<String> dbFormules = new ArrayList<String>();
     private final Map<String, List<String[]>> dbData = new LinkedHashMap<String, List<String[]>>();
 
@@ -413,6 +436,9 @@ public class ZBEC extends JFrame {
                     + "CREATE TABLE dbo.ZbecFormules ("
                     + "Banbury INT NOT NULL, Nom NVARCHAR(200) NOT NULL, "
                     + "PRIMARY KEY (Banbury, Nom))");
+            st.execute("IF OBJECT_ID('dbo.FormuleSeed','U') IS NULL "
+                    + "CREATE TABLE dbo.FormuleSeed (App NVARCHAR(30) NOT NULL PRIMARY KEY, "
+                    + "DateSeed DATETIME NOT NULL DEFAULT GETDATE())");
             st.execute("IF OBJECT_ID('dbo.ZbecRighe','U') IS NULL "
                     + "CREATE TABLE dbo.ZbecRighe ("
                     + "Banbury INT NOT NULL, Formule NVARCHAR(200) NOT NULL, Ordre INT NOT NULL, "
@@ -426,8 +452,17 @@ public class ZBEC extends JFrame {
         dbFormules.clear();
         dbData.clear();
         dbHasRows = false;
+        dbSeeded = false;
         try (java.sql.Connection conn = TicketFormula.openMondoConnection()) {
             ensureZbecTables(conn);
+            try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                    "SELECT COUNT(*) FROM dbo.FormuleSeed WHERE App = ?")) {
+                ps.setString(1, seedKey());
+                try (java.sql.ResultSet rs = ps.executeQuery()) {
+                    rs.next();
+                    dbSeeded = rs.getInt(1) > 0;
+                }
+            }
             try (java.sql.PreparedStatement ps = conn.prepareStatement(
                     "SELECT Nom FROM dbo.ZbecFormules WHERE Banbury = ? ORDER BY Nom")) {
                 ps.setInt(1, selectedBanbury);
@@ -460,12 +495,19 @@ public class ZBEC extends JFrame {
         }
     }
 
-    private boolean isDefaultFormule(String formule) {
-        for (String d : DEFAULT_FORMULES) if (d.equalsIgnoreCase(formule)) return true;
-        return false;
+    private String seedKey() { return "ZBEC_B" + selectedBanbury; }
+
+    private static void markSeeded(java.sql.Connection conn, String app) throws Exception {
+        try (java.sql.PreparedStatement ps = conn.prepareStatement(
+                "IF NOT EXISTS (SELECT 1 FROM dbo.FormuleSeed WHERE App = ?) "
+                        + "INSERT INTO dbo.FormuleSeed (App) VALUES (?)")) {
+            ps.setString(1, app);
+            ps.setString(2, app);
+            ps.executeUpdate();
+        }
     }
 
-    /** Enregistre la liste des formules ajoutées par l'utilisateur (hors formules par défaut). */
+    /** Enregistre la liste complète des formules (d'origine et ajoutées) dans la base. */
     private void saveFormulesToDb() throws Exception {
         try (java.sql.Connection conn = TicketFormula.openMondoConnection()) {
             ensureZbecTables(conn);
@@ -480,19 +522,21 @@ public class ZBEC extends JFrame {
                         "INSERT INTO dbo.ZbecFormules (Banbury, Nom) VALUES (?, ?)")) {
                     for (String formule : FORMULES) {
                         String f = normalizeNewFormuleName(formule);
-                        if (f.isEmpty() || isDefaultFormule(f)) continue;
+                        if (f.isEmpty()) continue;
                         ps.setInt(1, selectedBanbury);
                         ps.setString(2, f);
                         ps.addBatch();
                     }
                     ps.executeBatch();
                 }
+                markSeeded(conn, seedKey());
                 conn.commit();
             } catch (Exception ex) {
                 conn.rollback();
                 throw ex;
             }
         }
+        dbSeeded = true;
     }
 
     /** Remplace dans la base toutes les formules et lignes de ce Banbury par l'état actuel des pages. */
@@ -513,7 +557,7 @@ public class ZBEC extends JFrame {
                         "INSERT INTO dbo.ZbecFormules (Banbury, Nom) VALUES (?, ?)")) {
                     for (String formule : FORMULES) {
                         String f = normalizeNewFormuleName(formule);
-                        if (f.isEmpty() || isDefaultFormule(f)) continue;
+                        if (f.isEmpty()) continue;
                         ps.setInt(1, selectedBanbury);
                         ps.setString(2, f);
                         ps.addBatch();
@@ -540,23 +584,34 @@ public class ZBEC extends JFrame {
                     }
                     ps.executeBatch();
                 }
+                markSeeded(conn, seedKey());
                 conn.commit();
             } catch (Exception ex) {
                 conn.rollback();
                 throw ex;
             }
         }
+        dbSeeded = true;
         dbAvailable = true;
     }
 
-    /** Supprime une formule ajoutée par l'utilisateur (les formules par défaut ne peuvent pas être supprimées). */
+    /** Supprime une formule (d'origine ou ajoutée) et ses lignes de la base. */
     private void deleteCurrentFormule() {
         String formule = getSelectedFormule();
-        if (isDefaultFormule(formule)) {
-            JOptionPane.showMessageDialog(this,
-                    "Les formules d'origine ne peuvent pas être supprimées.\nSeules les formules ajoutées peuvent l'être.",
+        if (FORMULES.length <= 1) {
+            JOptionPane.showMessageDialog(this, "Impossible de supprimer la dernière formule.",
                     "ZBEC", JOptionPane.INFORMATION_MESSAGE);
             return;
+        }
+        if (!dbSeeded) {
+            // Première utilisation : écrit d'abord la liste complète des formules pour pouvoir en supprimer une.
+            try { saveFormulesToDb(); }
+            catch (Exception ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(this, "Erreur base de données : " + fullError(ex),
+                        "ZBEC", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
         }
         int answer = JOptionPane.showConfirmDialog(this,
                 "Supprimer définitivement la formule " + formule + " et toutes ses lignes ?",
@@ -596,7 +651,6 @@ public class ZBEC extends JFrame {
         ZbecPagePanel page = pages.remove(formule);
         if (page != null) cardPanel.remove(page);
         cmbFormule.setModel(new DefaultComboBoxModel<String>(FORMULES));
-        cmbFormule.setSelectedItem("CO2011");
         cardLayout.show(cardPanel, getSelectedFormule());
         cardPanel.revalidate();
         cardPanel.repaint();

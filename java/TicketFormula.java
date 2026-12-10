@@ -330,7 +330,10 @@ public class TicketFormula extends JFrame {
     private FormuleData getFormuleData(String formula, int labelNumber) {
         String f = formula == null ? "" : formula.toUpperCase().trim();
         FormuleData copied = copiedFormules.get(f);
-        if (copied != null) return copied.copy();
+        if (copied != null) {
+            if (labelNumber == 2 && copied.label2 != null) return copied.label2.copy();
+            return copied.copy();
+        }
         if (f.contains("ADVANCE")) return formula("150",
                 title("SBR1502 / CN"),
                 title("ADDITIFS TECHNIQUES"),
@@ -767,6 +770,7 @@ public class TicketFormula extends JFrame {
     }
 
     private static final String CHOICES_SEP = "\u001F";
+    private static final int LABEL2_OFFSET = 1000; // lignes de l'étiquette 2 (PHASE B) : Ordre >= 1000
 
     // Formules créées avec COPIER : stockées dans la base (dbo.TicketFormuleCopies + lignes).
     private static void ensureCopiedFormuleTables(Connection conn) throws Exception {
@@ -775,7 +779,13 @@ public class TicketFormula extends JFrame {
                     + "CREATE TABLE dbo.TicketFormuleCopies ("
                     + "Nom NVARCHAR(200) NOT NULL PRIMARY KEY, "
                     + "Temperature NVARCHAR(50) NULL, "
-                    + "DateModif DATETIME NOT NULL DEFAULT GETDATE())");
+                    + "DateModif DATETIME NOT NULL DEFAULT GETDATE(), "
+                    + "Temperature2 NVARCHAR(50) NULL)");
+            st.execute("IF COL_LENGTH('dbo.TicketFormuleCopies','Temperature2') IS NULL "
+                    + "ALTER TABLE dbo.TicketFormuleCopies ADD Temperature2 NVARCHAR(50) NULL");
+            st.execute("IF OBJECT_ID('dbo.FormuleSeed','U') IS NULL "
+                    + "CREATE TABLE dbo.FormuleSeed (App NVARCHAR(30) NOT NULL PRIMARY KEY, "
+                    + "DateSeed DATETIME NOT NULL DEFAULT GETDATE())");
             st.execute("IF OBJECT_ID('dbo.TicketFormuleCopiesLignes','U') IS NULL "
                     + "CREATE TABLE dbo.TicketFormuleCopiesLignes ("
                     + "Nom NVARCHAR(200) NOT NULL, "
@@ -796,16 +806,21 @@ public class TicketFormula extends JFrame {
         return DriverManager.getConnection(RECIPES_DB_URL, RECIPES_DB_USER, RECIPES_DB_PASS);
     }
 
-    // Seules les formules créées avec COPIER peuvent être supprimées (les formules d'origine sont dans le code).
+    // Toutes les formules (d'origine et copies) sont stockées en base et peuvent être supprimées.
     private void deleteCurrentCopiedFormule() {
         String name = getSelectedFormule();
         if (name == null || !copiedFormules.containsKey(name.trim().toUpperCase())) {
             JOptionPane.showMessageDialog(this,
-                    "Seules les formules créées avec COPIER peuvent être supprimées.",
+                    "Formule introuvable dans la base (base non disponible ?).",
                     "Supprimer formule", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
         String key = name.trim().toUpperCase();
+        if (formulaModel.getSize() <= 1) {
+            JOptionPane.showMessageDialog(this, "Impossible de supprimer la dernière formule.",
+                    "Supprimer formule", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
         int answer = JOptionPane.showConfirmDialog(this,
                 "Supprimer définitivement la formule \"" + key + "\" ?",
                 "Supprimer formule", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
@@ -842,51 +857,54 @@ public class TicketFormula extends JFrame {
         ticketRight.applyFormuleDefaults();
     }
 
-    private void saveCopiedFormule(String name, FormuleData d) {
-        try {
-            Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
-            DriverManager.setLoginTimeout(5);
-            try (Connection conn = DriverManager.getConnection(RECIPES_DB_URL, RECIPES_DB_USER, RECIPES_DB_PASS)) {
-                ensureCopiedFormuleTables(conn);
-                conn.setAutoCommit(false);
-                try {
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "DELETE FROM dbo.TicketFormuleCopiesLignes WHERE Nom = ?")) {
-                        ps.setString(1, name);
-                        ps.executeUpdate();
-                    }
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "DELETE FROM dbo.TicketFormuleCopies WHERE Nom = ?")) {
-                        ps.setString(1, name);
-                        ps.executeUpdate();
-                    }
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "INSERT INTO dbo.TicketFormuleCopies (Nom, Temperature) VALUES (?, ?)")) {
-                        ps.setString(1, name);
-                        ps.setString(2, d.temperature == null ? "" : d.temperature);
-                        ps.executeUpdate();
-                    }
-                    try (PreparedStatement ps = conn.prepareStatement(
-                            "INSERT INTO dbo.TicketFormuleCopiesLignes (Nom, Ordre, Type, Label, Valeur, Unite, Choix) "
-                                    + "VALUES (?, ?, ?, ?, ?, ?, ?)")) {
-                        for (int i = 0; i < d.lines.size(); i++) {
-                            LineData l = d.lines.get(i);
-                            ps.setString(1, name);
-                            ps.setInt(2, i);
-                            ps.setString(3, l.type.name());
-                            ps.setString(4, l.label == null ? "" : l.label);
-                            ps.setString(5, l.value == null ? "" : l.value);
-                            ps.setString(6, l.unit == null ? "" : l.unit);
-                            ps.setString(7, l.choices == null ? null : String.join(CHOICES_SEP, l.choices));
-                            ps.addBatch();
-                        }
-                        ps.executeBatch();
-                    }
-                    conn.commit();
-                } catch (Exception ex) {
-                    conn.rollback();
-                    throw ex;
+    private static void insertFormule(Connection conn, String name, FormuleData d) throws Exception {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO dbo.TicketFormuleCopies (Nom, Temperature, Temperature2) VALUES (?, ?, ?)")) {
+            ps.setString(1, name);
+            ps.setString(2, d.temperature == null ? "" : d.temperature);
+            ps.setString(3, d.label2 == null ? null : (d.label2.temperature == null ? "" : d.label2.temperature));
+            ps.executeUpdate();
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "INSERT INTO dbo.TicketFormuleCopiesLignes (Nom, Ordre, Type, Label, Valeur, Unite, Choix) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+            for (int pass = 0; pass < 2; pass++) {
+                FormuleData src = pass == 0 ? d : d.label2;
+                if (src == null) continue;
+                for (int i = 0; i < src.lines.size(); i++) {
+                    LineData l = src.lines.get(i);
+                    ps.setString(1, name);
+                    ps.setInt(2, pass == 0 ? i : LABEL2_OFFSET + i);
+                    ps.setString(3, l.type.name());
+                    ps.setString(4, l.label == null ? "" : l.label);
+                    ps.setString(5, l.value == null ? "" : l.value);
+                    ps.setString(6, l.unit == null ? "" : l.unit);
+                    ps.setString(7, l.choices == null ? null : String.join(CHOICES_SEP, l.choices));
+                    ps.addBatch();
                 }
+            }
+            ps.executeBatch();
+        }
+    }
+
+    private void saveCopiedFormule(String name, FormuleData d) {
+        try (Connection conn = openMondoConnection()) {
+            ensureCopiedFormuleTables(conn);
+            conn.setAutoCommit(false);
+            try {
+                for (String sql : new String[] {
+                        "DELETE FROM dbo.TicketFormuleCopiesLignes WHERE Nom = ?",
+                        "DELETE FROM dbo.TicketFormuleCopies WHERE Nom = ?" }) {
+                    try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                        ps.setString(1, name);
+                        ps.executeUpdate();
+                    }
+                }
+                insertFormule(conn, name, d);
+                conn.commit();
+            } catch (Exception ex) {
+                conn.rollback();
+                throw ex;
             }
         } catch (Exception ex) {
             ex.printStackTrace();
@@ -896,48 +914,106 @@ public class TicketFormula extends JFrame {
         }
     }
 
-    private void loadCopiedFormules() {
+    private static boolean sameData(FormuleData x, FormuleData y) {
+        if (!nz(x.temperature).equals(nz(y.temperature)) || x.lines.size() != y.lines.size()) return false;
+        for (int i = 0; i < x.lines.size(); i++) {
+            LineData p = x.lines.get(i), q = y.lines.get(i);
+            if (p.type != q.type || !nz(p.label).equals(nz(q.label)) || !nz(p.value).equals(nz(q.value))
+                    || !nz(p.unit).equals(nz(q.unit))) return false;
+        }
+        return true;
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
+
+    /** Première utilisation : écrit dans la base toutes les formules d'origine (définies dans le code). */
+    private void seedBuiltInFormules(Connection conn) throws Exception {
+        conn.setAutoCommit(false);
         try {
-            Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
-            DriverManager.setLoginTimeout(5);
-            try (Connection conn = DriverManager.getConnection(RECIPES_DB_URL, RECIPES_DB_USER, RECIPES_DB_PASS)) {
-                ensureCopiedFormuleTables(conn);
-                Map<String, FormuleData> loaded = new LinkedHashMap<String, FormuleData>();
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "SELECT Nom, Temperature FROM dbo.TicketFormuleCopies ORDER BY DateModif, Nom");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        FormuleData d = new FormuleData();
-                        String t = rs.getString("Temperature");
-                        d.temperature = t == null ? "" : t;
-                        loaded.put(rs.getString("Nom"), d);
+            java.util.Set<String> existing = new java.util.HashSet<String>();
+            try (PreparedStatement ps = conn.prepareStatement("SELECT Nom FROM dbo.TicketFormuleCopies");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) existing.add(rs.getString(1).trim().toUpperCase());
+            }
+            for (String f : FORMULES) {
+                String name = f.trim().toUpperCase();
+                if (existing.contains(name)) continue; // une copie utilisateur du même nom reste prioritaire
+                FormuleData d1 = getFormuleData(name, 1);
+                FormuleData d2 = getFormuleData(name, 2);
+                if (!sameData(d1, d2)) d1.label2 = d2;
+                insertFormule(conn, name, d1);
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "INSERT INTO dbo.FormuleSeed (App) VALUES ('TICKETFORMULA')")) {
+                ps.executeUpdate();
+            }
+            conn.commit();
+        } catch (Exception ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(true);
+        }
+    }
+
+    private void loadCopiedFormules() {
+        try (Connection conn = openMondoConnection()) {
+            ensureCopiedFormuleTables(conn);
+            boolean seeded;
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT COUNT(*) FROM dbo.FormuleSeed WHERE App = 'TICKETFORMULA'");
+                 ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                seeded = rs.getInt(1) > 0;
+            }
+            if (!seeded) seedBuiltInFormules(conn);
+
+            Map<String, FormuleData> loaded = new LinkedHashMap<String, FormuleData>();
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT Nom, Temperature, Temperature2 FROM dbo.TicketFormuleCopies ORDER BY DateModif, Nom");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    FormuleData d = new FormuleData();
+                    d.temperature = nz(rs.getString("Temperature"));
+                    String t2 = rs.getString("Temperature2");
+                    if (t2 != null) { d.label2 = new FormuleData(); d.label2.temperature = t2; }
+                    loaded.put(rs.getString("Nom").trim().toUpperCase(), d);
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "SELECT Nom, Ordre, Type, Label, Valeur, Unite, Choix FROM dbo.TicketFormuleCopiesLignes "
+                            + "ORDER BY Nom, Ordre");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    FormuleData d = loaded.get(rs.getString("Nom").trim().toUpperCase());
+                    if (d == null) continue;
+                    String ch = rs.getString("Choix");
+                    String[] choices = ch == null ? null : ch.split(CHOICES_SEP, -1);
+                    LineData l = new LineData(LineType.valueOf(rs.getString("Type")),
+                            nz(rs.getString("Label")), nz(rs.getString("Valeur")),
+                            nz(rs.getString("Unite")), choices);
+                    if (rs.getInt("Ordre") >= LABEL2_OFFSET) {
+                        if (d.label2 == null) d.label2 = new FormuleData();
+                        d.label2.lines.add(l);
+                    } else {
+                        d.lines.add(l);
                     }
                 }
-                try (PreparedStatement ps = conn.prepareStatement(
-                        "SELECT Nom, Type, Label, Valeur, Unite, Choix FROM dbo.TicketFormuleCopiesLignes "
-                                + "ORDER BY Nom, Ordre");
-                     ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        FormuleData d = loaded.get(rs.getString("Nom"));
-                        if (d == null) continue;
-                        String ch = rs.getString("Choix");
-                        String[] choices = ch == null ? null : ch.split(CHOICES_SEP, -1);
-                        d.lines.add(new LineData(LineType.valueOf(rs.getString("Type")),
-                                FormuleEditDialog.nullToEmpty(rs.getString("Label")), FormuleEditDialog.nullToEmpty(rs.getString("Valeur")),
-                                FormuleEditDialog.nullToEmpty(rs.getString("Unite")), choices));
-                    }
-                }
-                for (Map.Entry<String, FormuleData> e : loaded.entrySet()) {
-                    String name = e.getKey().trim().toUpperCase();
-                    copiedFormules.put(name, e.getValue());
-                    if (formulaModel.getIndexOf(name) < 0) formulaModel.addElement(name);
-                }
+            }
+            // Les formules d'origine absentes de la base ont été supprimées par l'utilisateur.
+            for (String f : FORMULES) {
+                String name = f.trim().toUpperCase();
+                if (!loaded.containsKey(name)) formulaModel.removeElement(f);
+            }
+            for (Map.Entry<String, FormuleData> e : loaded.entrySet()) {
+                copiedFormules.put(e.getKey(), e.getValue());
+                if (formulaModel.getIndexOf(e.getKey()) < 0) formulaModel.addElement(e.getKey());
             }
         } catch (Exception ex) {
             ex.printStackTrace();
             JOptionPane.showMessageDialog(this,
-                    "Erreur de chargement des formules copiées depuis la base : " + fullError(ex),
-                    "Formules copiées", JOptionPane.WARNING_MESSAGE);
+                    "Erreur de chargement des formules depuis la base : " + fullError(ex),
+                    "Formules", JOptionPane.WARNING_MESSAGE);
         }
     }
 
@@ -1897,9 +1973,11 @@ public class TicketFormula extends JFrame {
     static class FormuleData {
         String temperature = "";
         List<LineData> lines = new ArrayList<LineData>();
+        FormuleData label2; // contenu différent pour l'étiquette 2 (ex. S.T.HEAVY GRIS PHASE B), sinon null
         FormuleData copy() {
             FormuleData d = new FormuleData();
             d.temperature = temperature;
+            if (label2 != null) d.label2 = label2.copy();
             for (LineData l : lines) d.lines.add(l.copy());
             return d;
         }
