@@ -240,15 +240,21 @@ public class ZBEC extends JFrame {
         buttons.add(btnReload);
         buttons.add(btnReset);
         buttons.add(btnExport);
-        buttons.add(btnAddFormule);
-        buttons.add(btnDeleteFormule);
-        buttons.add(searchLabel);
-        buttons.add(txtSearch);
-        buttons.add(btnClearSearch);
+
+        // Seconda riga: formule e ricerca (la prima riga era troppo larga e veniva tagliata).
+        JPanel buttons2 = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 6));
+        buttons2.setOpaque(false);
+        buttons2.setAlignmentX(Component.CENTER_ALIGNMENT);
+        buttons2.add(btnAddFormule);
+        buttons2.add(btnDeleteFormule);
+        buttons2.add(searchLabel);
+        buttons2.add(txtSearch);
+        buttons2.add(btnClearSearch);
 
         bar.add(Box.createVerticalStrut(4));
         bar.add(selector);
         bar.add(buttons);
+        bar.add(buttons2);
         return bar;
     }
 
