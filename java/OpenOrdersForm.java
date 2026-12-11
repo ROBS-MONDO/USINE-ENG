@@ -75,6 +75,11 @@ public class OpenOrdersForm extends JFrame {
     private final JComboBox<String> valCombo = new JComboBox<>();
     private List<String> valChoices = new ArrayList<>();
     private boolean updatingCombo = false;
+    private static final String[] DATE_COLUMNS = {"ORDER_DATE", "DELIVERY_DATE"};
+    private static final SimpleDateFormat DATE_FMT = newDateFmt();
+    private final JComboBox<String> dateCombo = new JComboBox<>(DATE_COLUMNS);
+    private final JTextField dateFrom = new JTextField(8);
+    private final JTextField dateTo = new JTextField(8);
     private final JButton refreshBtn = new JButton("Aggiorna");
     private final JButton exportBtn = new JButton("Esporta CSV");
     private final JLabel status = new JLabel(" ");
@@ -91,19 +96,43 @@ public class OpenOrdersForm extends JFrame {
         table.setDefaultRenderer(Date.class, new DateRenderer());
         table.setDefaultRenderer(Double.class, new NumberRenderer());
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
-        top.add(refreshBtn);
-        top.add(new JLabel("Filtro:"));
-        top.add(filterField);
-        top.add(new JLabel("Colonna:"));
+        JPanel top = new JPanel(new GridLayout(2, 1));
+        JPanel row1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel row2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        top.add(row1);
+        top.add(row2);
+        row2.add(new JLabel("Data su:"));
+        row2.add(dateCombo);
+        row2.add(new JLabel("dal"));
+        dateFrom.setToolTipText("gg/mm/aaaa (vuoto = nessun limite)");
+        row2.add(dateFrom);
+        row2.add(new JLabel("al"));
+        dateTo.setToolTipText("gg/mm/aaaa (vuoto = nessun limite)");
+        row2.add(dateTo);
+        JButton clearDates = new JButton("Azzera date");
+        row2.add(clearDates);
+        clearDates.addActionListener(e -> { dateFrom.setText(""); dateTo.setText(""); });
+        dateCombo.addActionListener(e -> applyFilter());
+        javax.swing.event.DocumentListener dl = new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
+        };
+        dateFrom.getDocument().addDocumentListener(dl);
+        dateTo.getDocument().addDocumentListener(dl);
+
+        row1.add(refreshBtn);
+        row1.add(new JLabel("Filtro:"));
+        row1.add(filterField);
+        row1.add(new JLabel("Colonna:"));
         colCombo.setSelectedItem("CUST_COUNTRY");
-        top.add(colCombo);
-        top.add(new JLabel("Valore:"));
+        row1.add(colCombo);
+        row1.add(new JLabel("Valore:"));
         valCombo.setEditable(true);
         valCombo.setPrototypeDisplayValue("XXXXXXXXXXXXXXXXXXXX");
-        top.add(valCombo);
-        top.add(onlyOpen);
-        top.add(exportBtn);
+        row1.add(valCombo);
+        row1.add(onlyOpen);
+        row1.add(exportBtn);
 
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
@@ -250,6 +279,19 @@ public class OpenOrdersForm extends JFrame {
                 }
             });
         }
+        // Filtro per intervallo di date (gg/mm/aaaa, estremi inclusi).
+        final Date from = parseDate(dateFrom, false);
+        final Date to = parseDate(dateTo, true);
+        if (from != null || to != null) {
+            final int dcol = indexOfColumn((String) dateCombo.getSelectedItem());
+            filters.add(new RowFilter<OrdersModel, Integer>() {
+                @Override public boolean include(Entry<? extends OrdersModel, ? extends Integer> e) {
+                    Date d = toDate(e.getValue(dcol));
+                    if (d == null) return false;
+                    return (from == null || !d.before(from)) && (to == null || !d.after(to));
+                }
+            });
+        }
         if (onlyOpen.isSelected()) {
             // CLOSE_LINE e' l'ultima colonna: considera "aperta" una riga non chiusa.
             final int idx = COLUMNS.length - 1;
@@ -262,6 +304,49 @@ public class OpenOrdersForm extends JFrame {
         }
         sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));
         status.setText(table.getRowCount() + " / " + model.getRowCount() + " righe visibili");
+    }
+
+    private static SimpleDateFormat newDateFmt() {
+        SimpleDateFormat f = new SimpleDateFormat("dd/MM/yyyy");
+        f.setLenient(false);
+        return f;
+    }
+
+    private static int indexOfColumn(String name) {
+        for (int i = 0; i < COLUMNS.length; i++) if (COLUMNS[i].equals(name)) return i;
+        return -1;
+    }
+
+    /** Legge una data gg/mm/aaaa dal campo; vuoto o non valida = nessun limite (campo in rosso). */
+    private Date parseDate(JTextField f, boolean endOfDay) {
+        String t = f.getText().trim();
+        f.setBackground(Color.WHITE);
+        if (t.isEmpty()) return null;
+        try {
+            Date d;
+            synchronized (DATE_FMT) { d = DATE_FMT.parse(t); }
+            if (endOfDay) d = new Date(d.getTime() + 24L * 3600 * 1000 - 1);
+            return d;
+        } catch (java.text.ParseException ex) {
+            f.setBackground(new Color(255, 200, 200));
+            return null;
+        }
+    }
+
+    /** Il valore puo' essere Date (colonna DATE Oracle) oppure testo gg/mm/aaaa, gg/mm/aa o aaaa-mm-gg. */
+    private static Date toDate(Object v) {
+        if (v == null) return null;
+        if (v instanceof Date) return (Date) v;
+        String s = v.toString().trim();
+        if (s.length() > 10) s = s.substring(0, 10);
+        for (String p : new String[] {"dd/MM/yyyy", "dd/MM/yy", "yyyy-MM-dd"}) {
+            try {
+                SimpleDateFormat f = new SimpleDateFormat(p);
+                f.setLenient(false);
+                return f.parse(s);
+            } catch (java.text.ParseException ignore) { }
+        }
+        return null;
     }
 
     /** Riempie la lista "Valore" con i valori distinti della colonna scelta. */
