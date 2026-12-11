@@ -71,6 +71,10 @@ public class OpenOrdersForm extends JFrame {
     private final TableRowSorter<OrdersModel> sorter = new TableRowSorter<>(model);
     private final JTextField filterField = new JTextField(22);
     private final JCheckBox onlyOpen = new JCheckBox("Solo righe aperte");
+    private final JComboBox<String> colCombo = new JComboBox<>(COLUMNS);
+    private final JComboBox<String> valCombo = new JComboBox<>();
+    private List<String> valChoices = new ArrayList<>();
+    private boolean updatingCombo = false;
     private final JButton refreshBtn = new JButton("Aggiorna");
     private final JButton exportBtn = new JButton("Esporta CSV");
     private final JLabel status = new JLabel(" ");
@@ -91,6 +95,13 @@ public class OpenOrdersForm extends JFrame {
         top.add(refreshBtn);
         top.add(new JLabel("Filtro:"));
         top.add(filterField);
+        top.add(new JLabel("Colonna:"));
+        colCombo.setSelectedItem("CUST_COUNTRY");
+        top.add(colCombo);
+        top.add(new JLabel("Valore:"));
+        valCombo.setEditable(true);
+        valCombo.setPrototypeDisplayValue("XXXXXXXXXXXXXXXXXXXX");
+        top.add(valCombo);
         top.add(onlyOpen);
         top.add(exportBtn);
 
@@ -109,6 +120,15 @@ public class OpenOrdersForm extends JFrame {
             public void insertUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
             public void removeUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
             public void changedUpdate(javax.swing.event.DocumentEvent e) { applyFilter(); }
+        });
+
+        colCombo.addActionListener(e -> { fillValues(); applyFilter(); });
+        valCombo.addActionListener(e -> { if (!updatingCombo) applyFilter(); });
+        ((JTextField) valCombo.getEditor().getEditorComponent()).getDocument()
+                .addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { if (!updatingCombo) applyFilter(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { if (!updatingCombo) applyFilter(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { if (!updatingCombo) applyFilter(); }
         });
 
         // Come refreshOnLoad="1" del template Excel.
@@ -142,6 +162,7 @@ public class OpenOrdersForm extends JFrame {
                     Loaded l = get();
                     model.setData(l.classes, l.rows);
                     sizeColumns();
+                    fillValues();
                     applyFilter();
                     status.setText(l.rows.size() + " righe - aggiornato "
                             + new SimpleDateFormat("dd/MM/yyyy HH:mm:ss").format(new Date()));
@@ -213,6 +234,22 @@ public class OpenOrdersForm extends JFrame {
         if (!text.isEmpty()) {
             filters.add(RowFilter.regexFilter("(?i)" + Pattern.quote(text)));
         }
+        // Filtro per colonna: valore scelto dalla lista = uguale (es. ITA solo ITA);
+        // testo digitato a mano e non in lista = "contiene".
+        final int col = colCombo.getSelectedIndex();
+        Object sel = valCombo.getEditor().getItem();
+        final String val = sel == null ? "" : sel.toString().trim();
+        if (col >= 0 && !val.isEmpty()) {
+            final boolean exact = valChoices.contains(val);
+            filters.add(new RowFilter<OrdersModel, Integer>() {
+                @Override public boolean include(Entry<? extends OrdersModel, ? extends Integer> e) {
+                    String s = e.getStringValue(col);
+                    if (s == null) s = "";
+                    return exact ? s.trim().equalsIgnoreCase(val)
+                                 : s.toLowerCase(Locale.ROOT).contains(val.toLowerCase(Locale.ROOT));
+                }
+            });
+        }
         if (onlyOpen.isSelected()) {
             // CLOSE_LINE e' l'ultima colonna: considera "aperta" una riga non chiusa.
             final int idx = COLUMNS.length - 1;
@@ -225,6 +262,29 @@ public class OpenOrdersForm extends JFrame {
         }
         sorter.setRowFilter(filters.isEmpty() ? null : RowFilter.andFilter(filters));
         status.setText(table.getRowCount() + " / " + model.getRowCount() + " righe visibili");
+    }
+
+    /** Riempie la lista "Valore" con i valori distinti della colonna scelta. */
+    private void fillValues() {
+        int col = colCombo.getSelectedIndex();
+        java.util.TreeSet<String> distinct = new java.util.TreeSet<>();
+        if (col >= 0) {
+            for (int r = 0; r < model.getRowCount(); r++) {
+                Object v = model.getValueAt(r, col);
+                if (v != null && !(v instanceof Date) && !v.toString().trim().isEmpty()) {
+                    distinct.add(v.toString().trim());
+                }
+            }
+        }
+        updatingCombo = true;
+        try {
+            valChoices = new ArrayList<>(distinct);
+            valCombo.removeAllItems();
+            for (String s : distinct) valCombo.addItem(s);
+            valCombo.setSelectedItem("");   // vuoto = nessun filtro
+        } finally {
+            updatingCombo = false;
+        }
     }
 
     private void sizeColumns() {
