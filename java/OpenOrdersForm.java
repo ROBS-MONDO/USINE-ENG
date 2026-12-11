@@ -41,6 +41,9 @@ import java.util.regex.Pattern;
  */
 public class OpenOrdersForm extends JFrame {
 
+    // Da incrementare a ogni modifica del form.
+    private static final String VERSION = "V1.3";
+
     private static final String VIEW = "POKER.DBMV_ORDPAV_CHECK_VILLA";
 
     // Stesse colonne, nello stesso ordine, della query del template Excel.
@@ -85,7 +88,7 @@ public class OpenOrdersForm extends JFrame {
     private final JLabel status = new JLabel(" ");
 
     public OpenOrdersForm() {
-        super("Open orders extraction");
+        super("Open orders extraction - " + VERSION);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setSize(1300, 700);
         setLocationRelativeTo(null);
@@ -137,6 +140,7 @@ public class OpenOrdersForm extends JFrame {
         JPanel bottom = new JPanel(new BorderLayout());
         bottom.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         bottom.add(status, BorderLayout.WEST);
+        bottom.add(new JLabel(VERSION), BorderLayout.EAST);
 
         add(top, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
